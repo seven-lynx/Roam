@@ -85,3 +85,10 @@ android/app/google-services.json
 
 # Local working notes
 web/*.local.md
+
+# Skyhook configuration, not build output: the pinned runtime and the table mapping
+# decide what an install runs against, so they belong in history.
+!scripts/package.json
+!scripts/pnpm-lock.yaml
+!scripts/skyhook/
+!scripts/skyhook/*.json
