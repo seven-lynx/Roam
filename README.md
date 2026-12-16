@@ -12,10 +12,10 @@ Press the button and land on a real page, curated by real users, matched to what
 
 | Component | Status |
 |---|---|
-| Supabase backend | ✅ Live |
-| Web app | ✅ Live |
-| Browser extension (Chrome + Firefox) | ✅ Live — published on Chrome Web Store and Firefox AMO |
-| Android app | ✅ Live — published on Google Play Store |
+| Supabase backend | ![backend](docs/badges/backend.svg) |
+| Web app | ![web](docs/badges/web.svg) |
+| Browser extension (Chrome + Firefox) | ![extension](docs/badges/extension.svg) - published on Chrome Web Store and Firefox AMO |
+| Android app | ![android](docs/badges/android.svg) - published on Google Play Store |
 
 ---
 
