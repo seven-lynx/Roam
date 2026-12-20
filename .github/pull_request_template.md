@@ -1,76 +1,64 @@
-# Pull Request
+## What
 
-## Summary
+<!-- One bullet per step the branch carries: `<id>: <title>`. Then one sentence on what a
+user sees that they did not see before. Files are named under Docs, not here. -->
 
-<!-- One or two sentences. What does this PR do, and why? -->
+## Why
 
-## Linked task
+<!-- The segment page's opening prose, and only when every step of that segment is finished.
+Half a segment's reason is a claim the branch does not carry. Otherwise one line:
+Owed: Why - <what is still open>. -->
 
-<!-- Required. Either a docs/ROADMAP.md entry or a GitHub issue number. -->
-- `docs/ROADMAP.md` entry: <!-- e.g. "Stage 11, Hardening: WEB-AUDIT CRIT-2" -->
-- or GitHub issue: #<!-- e.g. 123 -->
+## Steps
 
-## Type of change
+<!-- The commits the branch carries, in order, each with the id it ended:
+- 45-body/01-skeleton: The body is the steps, and the proof under each -->
 
-- [ ] Bug fix (non-breaking change that fixes an issue)
-- [ ] New feature (non-breaking change that adds functionality)
-- [ ] Breaking change (fix or feature that changes existing behavior)
-- [ ] Refactor (no functional change)
-- [ ] Documentation only
-- [ ] Migration / SQL change
-- [ ] Edge function change
+## Verification
 
-## Pre-merge checklist
+<!-- Each step's Verify: command, its exit, and the counts it printed, copied from the done
+event's evidence. Red-first counts belong here too. A check not run - a device, a release-time
+proof - says so and says why. -->
 
-### Universal checks
+## Behavior
 
-- [ ] No `[deploy]`, `[ship]`, `[prod]`, or `[release]` tags in any commit message
-- [ ] No provenance notes or attribution comments in committed files (code comments, docs, commit messages)
-- [ ] No hardcoded secrets
-- [ ] No `.skip` migrations added to `supabase/migrations/` (use `_superseded/` if applicable)
-- [ ] No new duplicate filenames between `web/src/components/` and `web/src/app/<route>/`
-- [ ] No `proxy.ts` reintroduced (use `middleware.ts`)
+<!-- What a user or caller sees differently, stated so a reviewer can try it. Where the show
+cannot prove it: Owed: Behavior - <what was not exercised, and how a person would>. -->
 
-### Behavior-change checks
+## Docs
 
-- [ ] New env var → `.env.example` updated in same PR (root, `web/`, `extension/`, or `android/` as applicable)
-- [ ] New edge function → test added in `supabase/functions/_tests/`
-- [ ] New React component → test added in `web/src/__tests__/`
-- [ ] New SQL function or RPC → `scripts/verify-roam-rpc.mjs` extended or new verification script added
-- [ ] Migration that adds a trigger → rollback documented in `RUNBOOK.md`
-- [ ] New RLS policy → security test added in `web/src/__tests__/security.test.ts`
-- [ ] New manifest permission → documented in the extension permissions table
+<!-- The .md paths under origin/<base>..HEAD, or `none`. A doc the change made stale that is not
+in this diff: Owed: Docs - <path> - <what it still says>. -->
 
-### Local CI loop (run before pushing)
+## Refs
+
+<!-- Issues this closes (`Closes #123`), the lane a project uses (`Lane: fork`), and a stacked
+PR's base (`Stacked on #263`). -->
+
+## Roam checklist
+
+<!-- Repo-specific gates a Roam PR must pass before merge. Tick what applies. -->
+
+- [ ] Type of change noted: bug fix / new feature / breaking change / refactor / docs / migration-SQL / edge function
+- [ ] Env var changed -> `.env.example` updated in the same PR
+- [ ] New edge function -> test in `supabase/functions/_tests/`
+- [ ] New React component -> test in `web/src/__tests__/`
+- [ ] New SQL function or RPC -> `scripts/verify-roam-rpc.mjs` extended
+- [ ] Migration adds a trigger -> rollback documented in `RUNBOOK.md`
+- [ ] New RLS policy -> test in `web/src/__tests__/security.test.ts`
+- [ ] New manifest permission -> documented in the extension permissions table
+
+Local CI loop (run before pushing):
 
 ```bash
 node scripts/check-rules.mjs
 node scripts/validate-env.mjs
-pnpm install --frozen-lockfile
 (cd web && pnpm lint && pnpm tsc --noEmit && pnpm test:ci)
 (cd extension && pnpm build && pnpm test)
 (cd android && ./gradlew test)
-# If SQL change:
-supabase db reset && node scripts/verify-roam-rpc.mjs
 ```
 
-- [ ] All of the above pass locally
+## Ruling
 
-### Documentation
-
-- [ ] New env var → `.env.example` updated
-- [ ] New edge function → `docs/API.md` updated
-- [ ] New SQL table/column → migration comment block describes intent
-- [ ] Resolved audit item → checkbox ticked in the internal `WEB_AUDIT_REPORT.md` (local-only)
-
-## How to verify
-
-<!-- What should the reviewer do to verify this change? -->
-
-## Screenshots / recordings
-
-<!-- If UI change, attach before/after. -->
-
-## Risks
-
-<!-- What could go wrong? Mitigations? -->
+<!-- A question the plan left open, quoted from the last note that asked for one. A body that
+carries this line is refused by `gate --merge` until a person answers it. -->
