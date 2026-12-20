@@ -271,6 +271,41 @@ async function checkPrefetchGate() {
   return true;
 }
 
+// Static guard: the v41 tag multiplier sits at every scoring site (tag-rollout T11).
+// The multiplier is multiplied into eff_score, so a branch left without it serves
+// tag-blind and nothing else notices. Count the AS eff_score sites and require the
+// same number of tm.v_tag_mult multiplications beside them.
+async function checkTagMultiplier() {
+  const rows = await sql(`
+    SELECT pg_get_functiondef(p.oid) AS def
+    FROM   pg_proc p
+    JOIN   pg_namespace n ON n.oid = p.pronamespace
+    WHERE  p.proname = 'roam'
+      AND  n.nspname = 'public'
+  `);
+  if (rows.length === 0) {
+    console.error('FAIL[static]: no public.roam() function exists.');
+    return false;
+  }
+  let bad = false;
+  let totalSites = 0;
+  for (const row of rows) {
+    const def = String(row.def ?? '');
+    const sites = (def.match(/AS eff_score\b/g) || []).length;
+    const multiplied = (def.match(/\* tm\.v_tag_mult AS eff_score\b/g) || []).length;
+    const laterals = (def.match(/CROSS JOIN LATERAL \(/g) || []).length;
+    totalSites = sites;
+    if (sites === 0 || multiplied !== sites || laterals < sites) {
+      console.error(`FAIL[static]: tag multiplier is on ${multiplied} of ${sites} eff_score site(s) (${laterals} lateral aggregate(s)).`);
+      console.error('  A branch without the multiplier serves tag-blind (TAG T11).');
+      bad = true;
+    }
+  }
+  if (bad) return false;
+  console.log(`PASS[static]: roam() applies v_tag_mult at all ${totalSites} scoring sites`);
+  return true;
+}
+
 // ── Pick users to probe ─────────────────────────────────────────────────────
 async function pickUsers() {
   if (onlyUser) {
@@ -342,7 +377,8 @@ async function main() {
   const exclusionOk = await checkForLinearArrayExclusions();
   const overloadOk = await checkSingleRoamOverload();
   const prefetchOk = await checkPrefetchGate();
-  const staticOk = aliasOk && exclusionOk && overloadOk && prefetchOk;
+  const tagMultOk = await checkTagMultiplier();
+  const staticOk = aliasOk && exclusionOk && overloadOk && prefetchOk && tagMultOk;
 
   if (staticOnly) {
     console.log(`\nRESULT: ${staticOk ? 'PASS' : 'FAIL'} — static guards only, roam() was not executed`);

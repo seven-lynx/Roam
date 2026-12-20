@@ -323,6 +323,11 @@ Non-additive migrations (DROP, ALTER TYPE, …) must document a rollback here.
 - Rollback: `CREATE OR REPLACE` the v39 body from `20261109140000_roam_v39_exhaustion_reason.sql`; the signature is identical so the existing grant survives. `roam_prefetch()` needs no change because it calls `roam()`.
 - Related: `docs/API.md`, `docs/ALGORITHM.md`, `supabase/CHANGELOG.md`.
 
+### 20261219000004_roam_v41_tag_multiplier.sql
+- Change: Replaces `roam()` with v41, building `user_tag_weight_map()` once per call and multiplying `eff_score` by the clamped tag multiplier at every scoring branch (collection/standard phase 1, bounded fallback and retry queries). The signature and grants are unchanged; `roam_prefetch()` inherits it through `roam()`.
+- Rollback: `CREATE OR REPLACE` the v40 body from `20261219000003_roam_v40_exclude_junk.sql`; the signature is identical so the grant survives. `user_tag_weight_map()` and the triggers remain, so weights keep accumulating for the next attempt; no data is lost.
+- Related: `docs/API.md`, `docs/ALGORITHM.md`, `supabase/SCHEMA.md`, `supabase/CHANGELOG.md`.
+
 
 ## How to cut an entry
 

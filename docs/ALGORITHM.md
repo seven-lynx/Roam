@@ -142,6 +142,8 @@ The `+0.1` floor prevents zero-score URLs from being permanently buried.
 
 Both phases apply: `approved = TRUE`, `wilson_score > -0.1`, language match, domain suppression, paywall opt-out, not already seen, and (v40) no `url_quality` row marking the URL parked, spam, broken, thin, clickbait or scoring 2 or below. The `roam_score_static` column is precomputed by a trigger on every vote and kept current, so the query avoids per-row arithmetic across the TABLESAMPLE pool.
 
+**Tag multiplier (v41, T11):** `roam()` builds the user's `user_tag_weight_map()` once per call and multiplies `eff_score` by `clamp(1 + 0.15 * mean(w_i over the URL's tags), v_lo, v_hi)` at every scoring branch, where `[v_lo, v_hi]` is `[0.9, 1.1]` below 10 explicit signals and `[0.7, 1.4]` at 10 or above. The map already applies 0.95/week decay, one-hop graph neighbours at half weight and the onboarding prior at half weight. `roam_prefetch()` calls `roam()`, so the same multiplier applies there; URLs without matching weights keep multiplier 1.0.
+
 ---
 
 ## 9. Domain diversity cooldown

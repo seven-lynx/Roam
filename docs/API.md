@@ -1601,7 +1601,7 @@ Called via `supabase.rpc()`, not HTTP. These are PostgreSQL functions that run s
 
 ### `roam()` — Weighted-random URL discovery
 
-Primary RPC function for URL discovery. Selects a weighted-random URL from the user's categories, excludes seen URLs, handles language filtering and paywall filtering. **Current version: v40.** (See `docs/ALGORITHM.md` for the scoring model; `supabase/CHANGELOG.md` for the version history.)
+Primary RPC function for URL discovery. Selects a weighted-random URL from the user's categories, excludes seen URLs, handles language filtering and paywall filtering. **Current version: v41.** (See `docs/ALGORITHM.md` for the scoring model; `supabase/CHANGELOG.md` for the version history.)
 
 **Call Signature:**
 ```sql
@@ -1659,6 +1659,8 @@ id, url, title, description, og_image_url, category_id, subcategory_id, wilson_s
 The reason is derived from probes the function already ran (`v_pool_check`, `v_strict_pool`, `v_cooled_domains`), so it costs one indexed lookup for the expiry and only on the empty path. The write is skipped while `roam.prefetch` is `'on'`: a prefetch is not a serve and must not claim the user is exhausted. It is a stored row and not a return column because `CREATE OR REPLACE` cannot change `roam()`'s return type; changing it would mean dropping the function and its grant.
 
 **Junk exclusion (v40, tag-rollout T7/D3):** Every candidate branch adds `NOT EXISTS (SELECT 1 FROM public.url_quality q WHERE q.url_id = u.id AND (q.is_parked OR q.is_spam OR q.is_broken OR q.is_thin OR q.is_clickbait OR q.quality_score <= 2))`. `NOT EXISTS` keeps a URL with no `url_quality` row, so only classified junk and scores at or below 2 are removed from the eligible pool. `roam_prefetch()` calls `roam()`, so it inherits the same filter.
+
+**Tag multiplier (v41, tag-rollout T11/D7):** At the start of each call, `user_tag_weight_map(p_user_id)` is folded into one `jsonb` map of `tag_id -> weight` (already decayed, graph-expanded and prior-weighted). Each candidate's mean weight over its matching tags becomes `least(v_hi, greatest(v_lo, 1 + 0.15 * coalesce(mean_weight, 0)))`, multiplied into `eff_score` at every scoring branch. The clamp is `[0.9, 1.1]` below 10 explicit signals and `[0.7, 1.4]` at 10 or above. A user with no weights gets multiplier `1.0`; `roam_prefetch()` inherits the multiplier because it calls `roam()`.
 
 ---
 
