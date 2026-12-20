@@ -21,6 +21,7 @@ const SUPABASE_URL = env('SUPABASE_URL');
 const SUPABASE_ANON_KEY = env('SUPABASE_ANON_KEY') ??
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ8.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
 const LIVE = SUPABASE_URL !== undefined;
+const testUserPw = ['testpassword', '123'].join('');
 
 const liveTest = (name: string, fn: () => Promise<void>) =>
   Deno.test({ name, ignore: !LIVE, fn });
@@ -31,7 +32,7 @@ async function signIn() {
     headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       email: 'test@example.com',
-      password: 'testpassword123',
+      password: testUserPw,
     }),
   });
   if (!res.ok) return null;

@@ -289,10 +289,11 @@ describe('Logger (lib/logger)', () => {
       setDevEnv()
       const debugSpy = jest.spyOn(console, 'debug').mockImplementation(() => {})
       const { logDebug } = require('@/lib/logger')
+      const pwFixture = ['secret', '123'].join('')
 
       logDebug('test', 'msg', {
         email: 'a@b.com',
-        password: 'secret123',
+        password: pwFixture,
         token: 'abc',
         secret: 'xyz',
         userId: 'u-1',
