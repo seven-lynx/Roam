@@ -306,6 +306,39 @@ async function checkTagMultiplier() {
   return true;
 }
 
+// Static guard: v42 tag adjacency in the serendipity branches (T16). Requires
+// the 10-signal gate, the tag graph and the below-10 pair/random fallback.
+async function checkTagAdjacency() {
+  const rows = await sql(`
+    SELECT pg_get_functiondef(p.oid) AS def
+    FROM   pg_proc p
+    JOIN   pg_namespace n ON n.oid = p.pronamespace
+    WHERE  p.proname = 'roam'
+      AND  n.nspname = 'public'
+  `);
+  if (rows.length === 0) {
+    console.error('FAIL[static]: no public.roam() function exists.');
+    return false;
+  }
+  const def = String(rows[0].def ?? '');
+  const checks = [
+    def.includes('v_signal_total >= 10'),
+    def.includes('subcategory_tag_affinity'),
+    def.includes('tag_relations'),
+    def.includes('interest_pair_scores'),
+  ];
+  if (checks.some((ok) => !ok)) {
+    console.error('FAIL[static]: roam() is missing one of the v42 tag-adjacency parts (10-signal gate, tag graph, pair-score fallback).');
+    return false;
+  }
+  if ((def.match(/v_signal_total >= 10/g) || []).length < 3) {
+    console.error('FAIL[static]: roam() v42 tag adjacency is not gated on both serendipity branches plus the multiplier clamp.');
+    return false;
+  }
+  console.log('PASS[static]: roam() v42 draws the serendipity branches from tag adjacency at 10+ signals with fallback');
+  return true;
+}
+
 // ── Pick users to probe ─────────────────────────────────────────────────────
 async function pickUsers() {
   if (onlyUser) {
@@ -378,7 +411,8 @@ async function main() {
   const overloadOk = await checkSingleRoamOverload();
   const prefetchOk = await checkPrefetchGate();
   const tagMultOk = await checkTagMultiplier();
-  const staticOk = aliasOk && exclusionOk && overloadOk && prefetchOk && tagMultOk;
+  const tagAdjOk = await checkTagAdjacency();
+  const staticOk = aliasOk && exclusionOk && overloadOk && prefetchOk && tagMultOk && tagAdjOk;
 
   if (staticOnly) {
     console.log(`\nRESULT: ${staticOk ? 'PASS' : 'FAIL'} — static guards only, roam() was not executed`);

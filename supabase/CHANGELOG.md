@@ -2,6 +2,15 @@
 
 All notable changes to the Roam Supabase backend (PostgreSQL schema, Row-Level Security, and Deno Edge Functions).
 
+## [2026-12-19] - `roam()` v42 draws the serendipity branches from tag adjacency (tag-rollout T16)
+
+### Changed
+- **`roam()` v42 gates the adjacent branches on explicit signals.** With at least 10 explicit signals (`sum(user_tag_weights.signal_count)`), the 5% never-visited branch draws an unexhausted allowed subcategory reachable through a `related_to` adjacency of the user's weighted tags, and the 25% branch picks the allowed subcategory with the highest summed adjacent tag weight x `subcategory_tag_affinity`. Both stay inside `user_categories` (the chosen pillars); the cross-pillar allowance remains #159.
+- **Fallback preserved.** Below 10 explicit signals, or when no adjacent candidate exists, both branches keep the v41 behaviour: a random allowed unexhausted subcategory and the strongest `interest_pair_scores` partner with `pair_weight > 1.0`. Signature and grants are unchanged; `roam_prefetch()` inherits the branches by calling `roam()`.
+
+### Rollback
+- See `RUNBOOK.md` -> `20261219000005_roam_v42_tag_adjacency.sql`.
+
 ## [2026-12-19] - `roam()` v41 applies the tag multiplier at every scoring branch (tag-rollout T11)
 
 ### Changed

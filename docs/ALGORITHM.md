@@ -144,6 +144,8 @@ Both phases apply: `approved = TRUE`, `wilson_score > -0.1`, language match, dom
 
 **Tag multiplier (v41, T11):** `roam()` builds the user's `user_tag_weight_map()` once per call and multiplies `eff_score` by `clamp(1 + 0.15 * mean(w_i over the URL's tags), v_lo, v_hi)` at every scoring branch, where `[v_lo, v_hi]` is `[0.9, 1.1]` below 10 explicit signals and `[0.7, 1.4]` at 10 or above. The map already applies 0.95/week decay, one-hop graph neighbours at half weight and the onboarding prior at half weight. `roam_prefetch()` calls `roam()`, so the same multiplier applies there; URLs without matching weights keep multiplier 1.0.
 
+**Tag adjacency in the serendipity branches (v42, T16):** When `sum(user_tag_weights.signal_count) >= 10`, the 5% never-visited branch draws an unexhausted allowed subcategory reachable through an adjacent tag (`tag_relations.relation = 'related_to'`), and the 25% adjacent branch picks the allowed subcategory with the highest sum of adjacent tag weight x `subcategory_tag_affinity`. Both stay inside the user's chosen pillars. Below 10 explicit signals they fall back to a random allowed subcategory and the strongest `interest_pair_scores` partner (`pair_weight > 1.0`). The cross-pillar allowance is #159.
+
 ---
 
 ## 9. Domain diversity cooldown
@@ -158,6 +160,6 @@ After each URL is served in **discovery mode** (standard, non-collection), its d
 
 | Mode | Behaviour |
 |------|-----------|
-| `discovery` (default) | 5% chance of a random unexhausted allowed subcategory (`v_serendipity_subcat`); otherwise 25% chance of the strongest `interest_pair_scores` partner with `pair_weight > 1.0` (v39) |
+| `discovery` (default) | 5% chance of an unexhausted allowed subcategory; otherwise 25% chance of an adjacent subcategory. At 10+ explicit signals (v42) both use tag adjacency (`tag_relations` + `subcategory_tag_affinity`); below that they fall back to random and the strongest `interest_pair_scores` partner with `pair_weight > 1.0` |
 | `deep_dive` | Narrows pool to user's **top-3** subcategories by `calibrated_weight` (or falls back to all allowed subcategories if none exceed 1.0) |
 | Collection mode | Filters pool to URLs in the specified collection; domain cooldown not applied |

@@ -328,6 +328,11 @@ Non-additive migrations (DROP, ALTER TYPE, …) must document a rollback here.
 - Rollback: `CREATE OR REPLACE` the v40 body from `20261219000003_roam_v40_exclude_junk.sql`; the signature is identical so the grant survives. `user_tag_weight_map()` and the triggers remain, so weights keep accumulating for the next attempt; no data is lost.
 - Related: `docs/API.md`, `docs/ALGORITHM.md`, `supabase/SCHEMA.md`, `supabase/CHANGELOG.md`.
 
+### 20261219000005_roam_v42_tag_adjacency.sql
+- Change: Replaces `roam()` with v42, sourcing the 5% and 25% discovery branches from tag adjacency (`tag_relations` + `subcategory_tag_affinity`) at 10 or more explicit signals and keeping the v41 random / `interest_pair_scores` fallback below that. Both remain inside the allowed `user_categories` pillars.
+- Rollback: `CREATE OR REPLACE` the v41 body from `20261219000004_roam_v41_tag_multiplier.sql`; the signature is identical so the grant survives. No data or grants change.
+- Related: `docs/API.md`, `docs/ALGORITHM.md`, `docs/TAG_SYSTEM.md`, `supabase/CHANGELOG.md`.
+
 
 ## How to cut an entry
 

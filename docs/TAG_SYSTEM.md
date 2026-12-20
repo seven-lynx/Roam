@@ -13,7 +13,7 @@ junk filter from v40, and ranked through the tag profile below.
 | URL tags from the tagger | 1,237,460 `source = 'llm'` rows in production; `subcategory-migration` rows remain only where no `llm` tag exists (221,424 after the T7 trim) |
 | Tag rollback snapshot | `url_tags_legacy_snapshot`, 732,438 rows, admin-only RLS; kept for the one-week rollback guard and dropped by a later cleanup |
 | Tag profile | `user_tag_weights` written by explicit-action triggers; `user_tag_prior()`, `user_tag_weight_map()`, `user_tag_profile()` deployed (`20261125150142`, `20261125150143`) |
-| Discovery integration | `roam()` v41 multiplies `eff_score` by the clamped tag multiplier at every scoring branch; `roam()` v40 excludes parked, spam, broken, thin, clickbait and `quality_score <= 2` URLs; `roam_prefetch()` inherits both by calling `roam()` |
+| Discovery integration | `roam()` v41 multiplies `eff_score` by the clamped tag multiplier at every scoring branch; `roam()` v42 draws the 5% and 25% discovery branches from tag adjacency at 10+ explicit signals; `roam()` v40 excludes parked, spam, broken, thin, clickbait and `quality_score <= 2` URLs; `roam_prefetch()` inherits all three by calling `roam()` |
 
 ## Tables and functions
 
@@ -64,6 +64,11 @@ junk filter from v40, and ranked through the tag profile below.
    URLs without matching weights keep multiplier 1.0, and users with no history
    still have prior weights. `roam_prefetch()` returns rows from `roam()`, so it
    inherits the same multiplier and the v40 junk filter.
+   From v42, at 10 or more explicit signals, the 5% never-visited branch draws
+   an unexhausted allowed subcategory reachable through an adjacent tag and the
+   25% branch picks the allowed subcategory with the highest summed adjacent tag
+   weight; below 10 signals they fall back to random and `interest_pair_scores`.
+   Both stay inside the chosen pillars (the cross-pillar allowance is #159).
 
 ## Data hygiene
 
@@ -77,8 +82,9 @@ junk filter from v40, and ranked through the tag profile below.
   in `RUNBOOK.md`.
 - **Migration files.** `20261219000001_url_tags_legacy_snapshot.sql`,
   `20261219000002_trim_legacy_url_tags.sql` (10,000-URL batched trim then
-  `ANALYZE`), `20261219000003_roam_v40_exclude_junk.sql` (`roam()` v40) and
-  `20261219000004_roam_v41_tag_multiplier.sql` (`roam()` v41).
+  `ANALYZE`), `20261219000003_roam_v40_exclude_junk.sql` (`roam()` v40),
+  `20261219000004_roam_v41_tag_multiplier.sql` (`roam()` v41) and
+  `20261219000005_roam_v42_tag_adjacency.sql` (`roam()` v42).
 
 ## Remaining rollout
 

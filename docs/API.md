@@ -1601,7 +1601,7 @@ Called via `supabase.rpc()`, not HTTP. These are PostgreSQL functions that run s
 
 ### `roam()` — Weighted-random URL discovery
 
-Primary RPC function for URL discovery. Selects a weighted-random URL from the user's categories, excludes seen URLs, handles language filtering and paywall filtering. **Current version: v41.** (See `docs/ALGORITHM.md` for the scoring model; `supabase/CHANGELOG.md` for the version history.)
+Primary RPC function for URL discovery. Selects a weighted-random URL from the user's categories, excludes seen URLs, handles language filtering and paywall filtering. **Current version: v42.** (See `docs/ALGORITHM.md` for the scoring model; `supabase/CHANGELOG.md` for the version history.)
 
 **Call Signature:**
 ```sql
@@ -1635,7 +1635,7 @@ id, url, title, description, og_image_url, category_id, subcategory_id, wilson_s
 - **Eligibility:** `approved = TRUE`, `wilson_score > -0.1`, preferred language, domain suppression, paywall opt-out, excluded domains, and the v40 junk filter (`NOT EXISTS` a `url_quality` row that is parked, spam, broken, thin, clickbait or scores 2 or below).
 - **Score:** `eff_score` is the static score + exploration terms, multiplied by the user interest score, recency decay, recent-subcategory penalty and the v41 tag multiplier; the final order is `eff_score * (0.7 + 0.3 * random())`.
 - **Tag multiplier (v41):** clamped mean of `user_tag_weight_map()` weights over the URL's tags, at every scoring branch (see above).
-- **Serendipity mode:** 5% chance of a random unexhausted allowed subcategory; separately 25% chance of the strongest `interest_pair_scores` partner with `pair_weight > 1.0`.
+- **Serendipity mode:** 5% chance of an unexhausted allowed subcategory and, separately, 25% chance of an adjacent subcategory. With at least 10 explicit signals (v42) both draw from tag adjacency (`tag_relations` + `subcategory_tag_affinity`); below 10 they fall back to random and the strongest `interest_pair_scores` partner with `pair_weight > 1.0`.
 - **Empty pool:** returns zero rows and records the exhaustion reason in `user_exhaustion_state` (v39).
 
 **Performance (v37, issue #118):**
@@ -1657,6 +1657,8 @@ The reason is derived from probes the function already ran (`v_pool_check`, `v_s
 **Junk exclusion (v40, tag-rollout T7/D3):** Every candidate branch adds `NOT EXISTS (SELECT 1 FROM public.url_quality q WHERE q.url_id = u.id AND (q.is_parked OR q.is_spam OR q.is_broken OR q.is_thin OR q.is_clickbait OR q.quality_score <= 2))`. `NOT EXISTS` keeps a URL with no `url_quality` row, so only classified junk and scores at or below 2 are removed from the eligible pool. `roam_prefetch()` calls `roam()`, so it inherits the same filter.
 
 **Tag multiplier (v41, tag-rollout T11/D7):** At the start of each call, `user_tag_weight_map(p_user_id)` is folded into one `jsonb` map of `tag_id -> weight` (already decayed, graph-expanded and prior-weighted). Each candidate's mean weight over its matching tags becomes `least(v_hi, greatest(v_lo, 1 + 0.15 * coalesce(mean_weight, 0)))`, multiplied into `eff_score` at every scoring branch. The clamp is `[0.9, 1.1]` below 10 explicit signals and `[0.7, 1.4]` at 10 or above. A user with no weights gets multiplier `1.0`; `roam_prefetch()` inherits the multiplier because it calls `roam()`.
+
+**Tag adjacency (v42, tag-rollout T16/Q4):** With at least 10 explicit signals (`sum(signal_count)` in `user_tag_weights`), the 5% never-visited branch draws an unexhausted allowed subcategory reachable through an adjacent tag (`tag_relations.relation = 'related_to'`), weighted by summed adjacency weight x `subcategory_tag_affinity`; the 25% branch picks the allowed subcategory with the highest summed adjacent tag weight instead of `pair_weight`. Below 10 signals, or when no adjacent candidate exists, both branches keep the v41 fallback (random subcategory and `interest_pair_scores`). Both remain inside the user's chosen pillars; the cross-pillar allowance is #159.
 
 ---
 
