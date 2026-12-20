@@ -67,6 +67,7 @@ High-level reference for the core tables. This is a summary — [`supabase/migra
 | `subcategory_tag_mapping` | Subcategory ↔ tag mapping (legacy bridge; the provenance marker for `url_tags.source = 'subcategory-migration'`) |
 | `url_attributes` | Content-format metadata per URL. `tone` is `TEXT[]` and the enum columns are CHECKed against the tagger's vocabulary |
 | `tagging_jobs` | Batch tagging job queue |
+| `user_tag_profile()` | Ranked tag profile read for one user: joins `user_tag_weight_map()` to active tags, labelled `actions`/`prior`/`graph`; caller-guarded (`42501` cross-user) (tag-rollout T10) |
 
 ## Operational / utility tables
 

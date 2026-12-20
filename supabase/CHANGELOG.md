@@ -7,6 +7,7 @@ All notable changes to the Roam Supabase backend (PostgreSQL schema, Row-Level S
 ### Changed
 - **`roam()` v41 reads `user_tag_weight_map()` once per call.** The map is folded into a `jsonb` object, and each candidate branch takes one lateral aggregate over the URL's matching `url_tags` rows: `sum(weight) / greatest(1, count(*))`. The multiplier is `least(v_hi, greatest(v_lo, 1 + 0.15 * mean_weight))`, with `[0.9, 1.1]` below 10 `signal_count` and `[0.7, 1.4]` at 10 or above (D7). It multiplies `eff_score` at every `eff_score` site in `roam()`; `roam_prefetch()` inherits it because it calls `roam()`.
 - **No signature change.** The six-argument overload and its grant are unchanged, the prefetch GUC gate remains, and a user with no tag weights gets multiplier `1.0`.
+- **Split from v40 on purpose.** The junk filter (v40) and the tag multiplier (v41) are independent migrations so each rolls back without the other; v41 supersedes v40 and keeps the same signature.
 - **`scripts/verify-roam-rpc.mjs`** now fails its static guard when any `eff_score` site lacks the `v_tag_mult` multiplication.
 
 ### Rollback

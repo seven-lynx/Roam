@@ -1628,19 +1628,15 @@ SELECT * FROM roam(
 id, url, title, description, og_image_url, category_id, subcategory_id, wilson_score
 ```
 
-**Scoring Algorithm (v29):**
-- **Candidate pool:** `TABLESAMPLE BERNOULLI(5)` — samples 5% of eligible URLs for a larger and more diverse candidate set
-- **Domain cooldown:** 24 hours (prevents domain fatigue — the same domain won't surface again within a day)
-- **Seen URL window:** 10,000 most recent seen URLs (prevents power-user cliff at 2,000)
-- **Score weighting:** 70% Wilson score / 30% random (signal matters more than pure randomness)
-- **Exploration bonus:** Low-serve-count URLs get an extra boost to surface underexplored content
-- **Serendipity mode:** 5% chance to pick from a subcategory the user has never visited
-- **Subcategory rotation:** 25% chance of adjacent subcategory (same pillar, different subcategory)
-- **Recency decay:** Very gentle (-0.0003) — evergreen content stays competitive
-- **Language filtering:** Filters `urls` where language matches `user_settings.preferred_languages`; defaults to `['en']`
-- **Paywall filtering:** If `user_settings.skip_paywalled = true`, excludes domains from `paywalled_domains` table
-- **Seen URL exclusion:** Skips URLs in the user's `seen_urls` table
-- **Empty pool:** Returns NULL row if no URLs match the filters
+**Scoring Algorithm (v41):**
+- **Candidate pool:** `TABLESAMPLE SYSTEM(2)` phase 1, then a bounded strict fallback (`LIMIT 500`) only when the strict probe finds at least one eligible URL; a wider `SYSTEM(5)` retry runs only when the loose pool check still finds something.
+- **Domain cooldown:** 24 hours in discovery mode, written by `mark_url_seen()`; not applied in collection or deep_dive mode.
+- **Seen URL exclusion:** the 3,000 most recent rows in `seen_urls` for the caller.
+- **Eligibility:** `approved = TRUE`, `wilson_score > -0.1`, preferred language, domain suppression, paywall opt-out, excluded domains, and the v40 junk filter (`NOT EXISTS` a `url_quality` row that is parked, spam, broken, thin, clickbait or scores 2 or below).
+- **Score:** `eff_score` is the static score + exploration terms, multiplied by the user interest score, recency decay, recent-subcategory penalty and the v41 tag multiplier; the final order is `eff_score * (0.7 + 0.3 * random())`.
+- **Tag multiplier (v41):** clamped mean of `user_tag_weight_map()` weights over the URL's tags, at every scoring branch (see above).
+- **Serendipity mode:** 5% chance of a random unexhausted allowed subcategory; separately 25% chance of the strongest `interest_pair_scores` partner with `pair_weight > 1.0`.
+- **Empty pool:** returns zero rows and records the exhaustion reason in `user_exhaustion_state` (v39).
 
 **Performance (v37, issue #118):**
 - **Exclusions are hashed subplans.** Seen URLs, domain cooldowns, skipped and paywalled domains are excluded with `NOT IN (SELECT ... FROM <table> ...)`, not `<> ALL(<array>)`. `<> ALL` is a ScalarArrayOpExpr, which PostgreSQL cannot hash — it rescans the array per candidate row, so 2,000 seen ids + 803 cooled domains cost ~23 µs per row and **22.6 s** for one saturated call. The subquery form plans as a hashed SubPlan: build once, one hash probe per row (**97 ms** measured).

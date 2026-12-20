@@ -158,6 +158,6 @@ After each URL is served in **discovery mode** (standard, non-collection), its d
 
 | Mode | Behaviour |
 |------|-----------|
-| `discovery` (default) | 12% chance of serving from an **adjacent** subcategory (highest `pair_weight` neighbour of the user's top interest) |
+| `discovery` (default) | 5% chance of a random unexhausted allowed subcategory (`v_serendipity_subcat`); otherwise 25% chance of the strongest `interest_pair_scores` partner with `pair_weight > 1.0` (v39) |
 | `deep_dive` | Narrows pool to user's **top-3** subcategories by `calibrated_weight` (or falls back to all allowed subcategories if none exceed 1.0) |
 | Collection mode | Filters pool to URLs in the specified collection; domain cooldown not applied |
