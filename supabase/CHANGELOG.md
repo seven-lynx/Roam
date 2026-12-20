@@ -2,6 +2,18 @@
 
 All notable changes to the Roam Supabase backend (PostgreSQL schema, Row-Level Security, and Deno Edge Functions).
 
+## [2026-12-19] - Legacy tags trimmed and junk URLs excluded from discovery (tag-rollout T7)
+
+### Added
+- **`url_tags_legacy_snapshot`** - reversible copy of the `url_tags` rows removed by D1: `(url_id, tag_id, confidence, source, created_at, snapshot_at)`, RLS enabled with one admin-only policy. No foreign keys, so the snapshot outlives a deleted URL or tag while Q2's one-week guard is open.
+
+### Changed
+- **Legacy rows shadowed by model tags are trimmed (D1).** The trim copies affected rows into `url_tags_legacy_snapshot` and deletes `url_tags` rows where `source = 'subcategory-migration'` and the same URL has a `source = 'llm'` row. Rows on URLs with no `llm` tag stay. Batched by `url_id` keyset in 10,000-URL passes, then `ANALYZE public.url_tags`.
+- **`roam()` v40 excludes junk and low-quality URLs (D3).** Every candidate branch - both TABLESAMPLE phases, both bounded fallbacks, both strict probes and the loose pool check - adds `NOT EXISTS (SELECT 1 FROM public.url_quality q WHERE q.url_id = u.id AND (q.is_parked OR q.is_spam OR q.is_broken OR q.is_thin OR q.is_clickbait OR q.quality_score <= 2))`. `NOT EXISTS` keeps a URL with no quality row. `roam_prefetch()` returns rows from `roam()` and inherits the filter.
+
+### Rollback
+- See `RUNBOOK.md` -> `20261219000001_url_tags_legacy_snapshot.sql`, `20261219000002_trim_legacy_url_tags.sql` and `20261219000003_roam_v40_exclude_junk.sql`.
+
 ## [2026-11-27] — Expired domain cooldowns are pruned on the serve path (#129)
 
 ### Changed

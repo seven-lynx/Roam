@@ -308,6 +308,21 @@ Non-additive migrations (DROP, ALTER TYPE, …) must document a rollback here.
 - Rollback: `DROP FUNCTION IF EXISTS public.user_tag_profile(UUID, INT); DROP FUNCTION IF EXISTS public.user_tag_weight_map(UUID); DROP FUNCTION IF EXISTS public.user_tag_prior(UUID);` Nothing else calls them until `roam()` v41 lands (tag-rollout T11). Once v41 calls the map, restore v40's body first, or every serve fails to resolve the function. No data is lost: `user_tag_weights` is untouched, and dropping `subcategory_tag_affinity` requires dropping the prior first.
 - Related: `docs/API.md`, `supabase/SCHEMA.md`, `supabase/CHANGELOG.md`.
 
+### 20261219000001_url_tags_legacy_snapshot.sql
+- Change: Creates `public.url_tags_legacy_snapshot` (one row per removed legacy tag, with `snapshot_at`), RLS enabled and admin-only policy.
+- Rollback: `DROP TABLE IF EXISTS public.url_tags_legacy_snapshot;` After the trim migration has run this discards the only copy of the 732,438 removed rows; restore them from the snapshot first if needed.
+- Related: `supabase/SCHEMA.md`, `supabase/CHANGELOG.md`.
+
+### 20261219000002_trim_legacy_url_tags.sql
+- Change: Copies `url_tags` rows with `source = 'subcategory-migration'` on URLs holding an `llm` tag into `url_tags_legacy_snapshot`, deletes them in 10,000-URL batches, and runs `ANALYZE public.url_tags` plus `ANALYZE public.url_tags_legacy_snapshot`. Leaves legacy rows on URLs with no `llm` tag (D1).
+- Rollback: Restore the deleted rows, then drop the snapshot only if it is no longer wanted: `INSERT INTO public.url_tags (url_id, tag_id, confidence, source, created_at) SELECT url_id, tag_id, confidence, source, created_at FROM public.url_tags_legacy_snapshot ON CONFLICT (url_id, tag_id) DO NOTHING; ANALYZE public.url_tags;`. The original `url_tags` shape is unchanged.
+- Related: `supabase/SCHEMA.md`, `supabase/CHANGELOG.md`.
+
+### 20261219000003_roam_v40_exclude_junk.sql
+- Change: Replaces `roam()` with v40, adding the `NOT EXISTS` `url_quality` junk predicate at every candidate eligibility site while keeping the signature and grants.
+- Rollback: `CREATE OR REPLACE` the v39 body from `20261109140000_roam_v39_exhaustion_reason.sql`; the signature is identical so the existing grant survives. `roam_prefetch()` needs no change because it calls `roam()`.
+- Related: `docs/API.md`, `docs/ALGORITHM.md`, `supabase/CHANGELOG.md`.
+
 
 ## How to cut an entry
 

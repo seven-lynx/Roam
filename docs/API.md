@@ -1601,7 +1601,7 @@ Called via `supabase.rpc()`, not HTTP. These are PostgreSQL functions that run s
 
 ### `roam()` — Weighted-random URL discovery
 
-Primary RPC function for URL discovery. Selects a weighted-random URL from the user's categories, excludes seen URLs, handles language filtering and paywall filtering. **Current version: v38.** (See `docs/ALGORITHM.md` for the scoring model; `supabase/CHANGELOG.md` for the version history.)
+Primary RPC function for URL discovery. Selects a weighted-random URL from the user's categories, excludes seen URLs, handles language filtering and paywall filtering. **Current version: v40.** (See `docs/ALGORITHM.md` for the scoring model; `supabase/CHANGELOG.md` for the version history.)
 
 **Call Signature:**
 ```sql
@@ -1658,6 +1658,8 @@ id, url, title, description, og_image_url, category_id, subcategory_id, wilson_s
 
 The reason is derived from probes the function already ran (`v_pool_check`, `v_strict_pool`, `v_cooled_domains`), so it costs one indexed lookup for the expiry and only on the empty path. The write is skipped while `roam.prefetch` is `'on'`: a prefetch is not a serve and must not claim the user is exhausted. It is a stored row and not a return column because `CREATE OR REPLACE` cannot change `roam()`'s return type; changing it would mean dropping the function and its grant.
 
+**Junk exclusion (v40, tag-rollout T7/D3):** Every candidate branch adds `NOT EXISTS (SELECT 1 FROM public.url_quality q WHERE q.url_id = u.id AND (q.is_parked OR q.is_spam OR q.is_broken OR q.is_thin OR q.is_clickbait OR q.quality_score <= 2))`. `NOT EXISTS` keeps a URL with no `url_quality` row, so only classified junk and scores at or below 2 are removed from the eligible pool. `roam_prefetch()` calls `roam()`, so it inherits the same filter.
+
 ---
 
 ### `roam_prefetch()` — Batch discovery that records nothing
@@ -1685,6 +1687,7 @@ SELECT * FROM roam_prefetch(
 
 **Details:**
 - **Writes nothing.** No `seen_urls`, no `user_domain_cooldowns`. That is the entire point (issue #122): a prefetch must not cost the user discovery state.
+- **Junk exclusion** follows `roam()` v40, since every row comes from that function.
 - **Why it loops with a domain exclusion.** A non-writing `roam()` would return the same top-scored row every iteration. The domains already returned are appended to the exclusion array, so each iteration differs — and it costs one round trip instead of `p_count` (the web deck used to fire 5 sequential calls every 4,000 ms).
 - **Domain granularity matches the clients,** whose buffers are domain-deduped anyway.
 - **Exhaustion** returns fewer rows (or none); the Edge Function maps an empty result to `404 { exhausted: true }`.

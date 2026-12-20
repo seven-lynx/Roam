@@ -185,4 +185,31 @@ suite('RLS, exercised with real JWTs', () => {
       expect(error?.code).toBe('42501');
     });
   });
+
+  describe('url_tags_legacy_snapshot (admin-only policy)', () => {
+    it('hides snapshot rows from a signed-in non-admin', async () => {
+      const { data, error } = await alice.client
+        .from('url_tags_legacy_snapshot')
+        .select('url_id, tag_id')
+        .limit(1);
+
+      expect(error).toBeNull();
+      expect(data).toEqual([]);
+    });
+
+    it('refuses a client write to the snapshot', async () => {
+      const { error } = await alice.client
+        .from('url_tags_legacy_snapshot')
+        .insert({
+          url_id: alice.userId,
+          tag_id: '00000000-0000-0000-0000-000000000000',
+          confidence: 1,
+          source: 'subcategory-migration',
+          created_at: new Date().toISOString(),
+        });
+
+      expect(error).not.toBeNull();
+      expect(error?.code).toBe('42501');
+    });
+  });
 });
