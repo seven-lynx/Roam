@@ -17,6 +17,7 @@ import { createClient } from "@/lib/supabase/client";
 const mockedCreateClient = createClient as unknown as jest.Mock;
 
 type QueueUpdate = { table: string; payload: Record<string, unknown> };
+type UrlUpsert = { table: string; payload: Record<string, unknown> };
 
 const pendingItem = {
   id: "q-1",
@@ -32,14 +33,17 @@ const pendingItem = {
   subcategory_id: null,
 };
 
-function makeClient(updates: QueueUpdate[]) {
+function makeClient(updates: QueueUpdate[], upserts: UrlUpsert[]) {
   const eq = jest.fn().mockResolvedValue({ error: null });
   const from = jest.fn((table: string) => ({
     update: jest.fn((payload: Record<string, unknown>) => {
       updates.push({ table, payload });
       return { eq };
     }),
-    upsert: jest.fn().mockResolvedValue({ error: null }),
+    upsert: jest.fn((payload: Record<string, unknown>) => {
+      upserts.push({ table, payload });
+      return Promise.resolve({ error: null });
+    }),
     delete: jest.fn(() => ({ eq })),
   }));
   const auth = {
@@ -50,7 +54,8 @@ function makeClient(updates: QueueUpdate[]) {
 
 function renderDetail(item: typeof pendingItem = pendingItem) {
   const updates: QueueUpdate[] = [];
-  const fake = makeClient(updates);
+  const upserts: UrlUpsert[] = [];
+  const fake = makeClient(updates, upserts);
   mockedCreateClient.mockReturnValue(fake.client);
   const onClose = jest.fn();
   const onUpdate = jest.fn();
@@ -63,7 +68,7 @@ function renderDetail(item: typeof pendingItem = pendingItem) {
       allSubcategories={[]}
     />,
   );
-  return { updates, fake, onClose, onUpdate };
+  return { updates, upserts, fake, onClose, onUpdate };
 }
 
 describe("ModerationDetail reject reason", () => {
@@ -121,5 +126,47 @@ describe("ModerationDetail reject reason", () => {
 
     expect(screen.getByText("Reviewer note")).toBeInTheDocument();
     expect(screen.getByText("Broken link")).toBeInTheDocument();
+  });
+});
+
+describe("ModerationDetail approve confirmation", () => {
+  it("does not approve on the first click and cancels cleanly", async () => {
+    const user = userEvent.setup();
+    const { updates, upserts } = renderDetail();
+
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    expect(updates).toHaveLength(0);
+    expect(upserts).toHaveLength(0);
+    expect(screen.getByText("Approve this URL and add it to the database?")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(updates).toHaveLength(0);
+    expect(upserts).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+  });
+
+  it("approves the queue row and upserts the URL after confirmation", async () => {
+    const user = userEvent.setup();
+    const { updates, upserts, onUpdate } = renderDetail();
+
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    await user.click(screen.getByRole("button", { name: "Confirm approve" }));
+
+    await waitFor(() => expect(updates).toHaveLength(1));
+    expect(updates[0]).toEqual({
+      table: "moderation_queue",
+      payload: expect.objectContaining({
+        status: "approved",
+        reviewer_note: null,
+        reviewed_by: "admin-1",
+      }),
+    });
+    expect(upserts).toEqual([
+      {
+        table: "urls",
+        payload: expect.objectContaining({ url: "https://example.com/a", approved: true }),
+      },
+    ]);
+    expect(onUpdate).toHaveBeenCalled();
   });
 });

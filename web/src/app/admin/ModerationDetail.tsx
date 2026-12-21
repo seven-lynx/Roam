@@ -55,11 +55,13 @@ export default function ModerationDetail({
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
   const [confirmingReject, setConfirmingReject] = useState(false);
+  const [confirmingApprove, setConfirmingApprove] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
 
   useEffect(() => {
     if (!item) return;
     setConfirmingReject(false);
+    setConfirmingApprove(false);
     setRejectReason("");
     const sub = item.subcategory?.[0];
     const catId = sub?.category_id ?? sub?.category?.[0]?.id ?? null;
@@ -373,6 +375,28 @@ export default function ModerationDetail({
                   </button>
                 </div>
               </div>
+            ) : confirmingApprove ? (
+              <div className="flex flex-col gap-2">
+                <p className="text-xs sm:text-sm font-medium text-muted">
+                  Approve this URL and add it to the database?
+                </p>
+                <div className="flex gap-2 justify-end">
+                  <button
+                    onClick={() => setConfirmingApprove(false)}
+                    disabled={status === "loading"}
+                    className="rounded-lg px-4 py-2.5 text-sm font-medium text-muted hover:bg-panel-2 transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => handleDecision("approved")}
+                    disabled={status === "loading"}
+                    className="rounded-lg bg-ok px-4 py-2.5 text-sm font-medium text-ink hover:bg-ok disabled:opacity-50 transition-colors"
+                  >
+                    Confirm approve
+                  </button>
+                </div>
+              </div>
             ) : (
               <div className="flex gap-2 justify-end">
                 <button
@@ -385,14 +409,14 @@ export default function ModerationDetail({
                 {item.status === "pending" && (
                   <>
                     <button
-                      onClick={() => setConfirmingReject(true)}
+                      onClick={() => { setConfirmingApprove(false); setConfirmingReject(true); }}
                       disabled={status === "loading"}
                       className="rounded-lg bg-ember px-4 py-2.5 text-sm font-medium text-ink hover:bg-danger disabled:opacity-50 transition-colors"
                     >
                       Reject
                     </button>
                     <button
-                      onClick={() => handleDecision("approved")}
+                      onClick={() => { setConfirmingReject(false); setConfirmingApprove(true); }}
                       disabled={status === "loading"}
                       className="rounded-lg bg-ok px-4 py-2.5 text-sm font-medium text-ink hover:bg-ok disabled:opacity-50 transition-colors"
                     >
