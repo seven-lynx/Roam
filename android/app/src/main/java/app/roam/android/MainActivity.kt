@@ -10,6 +10,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
+import app.roam.android.data.AuthCallback
+import app.roam.android.data.AuthCallbackResult
 import app.roam.android.data.supabase
 import app.roam.android.ui.screen.CategoryOnboardingScreen
 import app.roam.android.ui.screen.MainScreen
@@ -22,7 +24,6 @@ import app.roam.android.viewmodel.AuthState
 import app.roam.android.viewmodel.AuthViewModel
 import app.roam.android.viewmodel.MainViewModel
 import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.handleDeeplinks
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -31,6 +32,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         // Guards against re-processing the same OAuth callback after configuration changes.
         private var lastHandledAuthUri: String? = null
+        private const val AUTH_PREFS = "roam_auth"
+        private const val LAST_CALLBACK_CODE = "last_callback_code"
     }
 
     private val authVm: AuthViewModel by viewModels()
@@ -108,25 +111,37 @@ class MainActivity : ComponentActivity() {
         val uri = intent?.data ?: intent?.getStringExtra("notification_url")?.toUri() ?: return
         val rawUri = uri.toString()
         if (rawUri == lastHandledAuthUri) {
-            Log.d(TAG, "Skipping duplicate deep link: $rawUri")
+            Log.d(TAG, "Skipping duplicate deep link")
             return
         }
         
-        if (uri.scheme == "app.roam.android") {
+        if (uri.scheme == AuthCallback.SCHEME) {
+            val code = AuthCallback.extractCode(uri.scheme, uri.host, uri.getQueryParameter("code"))
             lastHandledAuthUri = rawUri
-            Log.d(TAG, "Processing auth deep link: $uri")
+            Log.d(TAG, "Processing auth deep link (code present=${code != null})")
             lifecycleScope.launch {
                 // Ensure Supabase has finished loading session storage before exchanging the
                 // PKCE code — the code_verifier must already be in memory at this point.
                 supabase.auth.sessionStatus.first { it !is SessionStatus.Initializing }
+                val prefs = getSharedPreferences(AUTH_PREFS, MODE_PRIVATE)
+                val result = AuthCallback.exchange(
+                    code = code,
+                    alreadyHandled = { prefs.getString(LAST_CALLBACK_CODE, null) == it },
+                    markHandled = { prefs.edit().putString(LAST_CALLBACK_CODE, it).commit() },
+                    hasCodeVerifier = { supabase.auth.codeVerifierCache.loadCodeVerifier() != null },
+                    exchange = { supabase.auth.exchangeCodeForSession(it) },
+                    onError = { e ->
+                        Log.e(TAG, "Failed to process auth callback deep link", e)
+                        io.sentry.Sentry.captureException(e)
+                    },
+                )
+                when (result) {
+                    AuthCallbackResult.Ignored -> Log.d(TAG, "Auth callback ignored")
+                    AuthCallbackResult.Exchanged -> Log.d(TAG, "Auth callback exchanged")
+                    is AuthCallbackResult.Failed -> Unit // logged and captured above
+                }
+                // Consume the deep link so activity recreation does not replay the same callback.
                 if (intent != null) {
-                    runCatching { supabase.handleDeeplinks(intent) }
-                        .onFailure { e ->
-                            Log.e(TAG, "Failed to process auth callback deep link", e)
-                            io.sentry.Sentry.captureException(e)
-                        }
-                    // Consume the deep link so activity recreation doesn't replay the same callback.
-                    // Clear the guard so a future sign-out + sign-in with the same URI isn't dropped.
                     intent.data = null
                 }
                 lastHandledAuthUri = null

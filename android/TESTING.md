@@ -82,6 +82,7 @@ The app supports Google OAuth via Chrome Custom Tabs and an inline email/passwor
 
 **Expected:**
 - No crash on the callback; the splash does not get stuck.
+- A second tap on **Continue with Google** before the tab opens does not start a second sign-in.
 - A brand-new Google user lands on **CategoryOnboardingScreen** (interest picker).
 - A returning user with categories lands directly on the **Discover** tab.
 - Logcat `AuthViewModel` logs show `SessionStatus = Authenticated` then a resolved `AuthState`.
@@ -132,8 +133,11 @@ adb shell am start -a android.intent.action.VIEW `
 
 **Expected:**
 - The single `MainActivity` (launchMode `singleTop`) handles the intent.
-- A duplicate callback URI within the same process is ignored (no double exchange).
-- No uncaught exceptions in Logcat.
+- A duplicate callback URI within the same process, or the same callback restored after a
+  process restart, is ignored (no second exchange).
+- A callback with no stored code verifier is ignored without a network request.
+- No uncaught exceptions in Logcat; a server rejection is logged and sent to Sentry, and the
+  app stays on `OnboardingScreen`.
 
 ### 3.6 Sign out
 

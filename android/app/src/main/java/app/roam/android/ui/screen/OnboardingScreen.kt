@@ -51,6 +51,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "OnboardingScreen"
 
@@ -64,6 +65,7 @@ fun OnboardingScreen() {
     var password by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    val googleSignInInFlight = remember { AtomicBoolean(false) }
 
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -92,14 +94,21 @@ fun OnboardingScreen() {
             // ── Google sign-in ────────────────────────────────────────────────────
             Button(
                 onClick = {
+                    // A second tap before the first signInWith(Google) finishes would generate a
+                    // second PKCE verifier and overwrite the one belonging to the opened URL.
+                    if (!googleSignInInFlight.compareAndSet(false, true)) return@Button
                     errorMessage = null
                     scope.launch {
                         isLoading = true
-                        val result = runCatching { supabase.auth.signInWith(Google) }
-                        isLoading = false
-                        result.onFailure { e ->
-                            Log.e(TAG, "Google sign-in failed", e)
-                            errorMessage = "Couldn't open Google sign-in. Please try again."
+                        try {
+                            val result = runCatching { supabase.auth.signInWith(Google) }
+                            result.onFailure { e ->
+                                Log.e(TAG, "Google sign-in failed", e)
+                                errorMessage = "Couldn't open Google sign-in. Please try again."
+                            }
+                        } finally {
+                            isLoading = false
+                            googleSignInInFlight.set(false)
                         }
                     }
                 },
