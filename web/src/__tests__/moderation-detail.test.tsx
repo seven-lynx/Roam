@@ -19,12 +19,26 @@ const mockedCreateClient = createClient as unknown as jest.Mock;
 type QueueUpdate = { table: string; payload: Record<string, unknown> };
 type UrlUpsert = { table: string; payload: Record<string, unknown> };
 
-const pendingItem = {
+type QueueItem = {
+  id: string;
+  url: string;
+  title: string | null;
+  description: string | null;
+  status: "pending" | "approved" | "rejected" | null;
+  created_at: string | null;
+  safe_browsing_passed: boolean | null;
+  submitted_by: string | null;
+  reviewer_note: string | null;
+  reviewed_by: string | null;
+  subcategory_id: string | null;
+};
+
+const pendingItem: QueueItem = {
   id: "q-1",
   url: "https://example.com/a",
   title: "Example A",
   description: "An example submission",
-  status: "pending" as const,
+  status: "pending",
   created_at: "2026-12-20T12:00:00Z",
   safe_browsing_passed: true,
   submitted_by: null,
@@ -52,7 +66,7 @@ function makeClient(updates: QueueUpdate[], upserts: UrlUpsert[]) {
   return { client: { from, auth }, eq, from };
 }
 
-function renderDetail(item: typeof pendingItem = pendingItem) {
+function renderDetail(item: QueueItem = pendingItem) {
   const updates: QueueUpdate[] = [];
   const upserts: UrlUpsert[] = [];
   const fake = makeClient(updates, upserts);
