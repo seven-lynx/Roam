@@ -54,9 +54,15 @@ export default function ModerationDetail({
   const [emailLoading, setEmailLoading] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
+  const [confirmingReject, setConfirmingReject] = useState(false);
+  const [confirmingApprove, setConfirmingApprove] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
 
   useEffect(() => {
     if (!item) return;
+    setConfirmingReject(false);
+    setConfirmingApprove(false);
+    setRejectReason("");
     const sub = item.subcategory?.[0];
     const catId = sub?.category_id ?? sub?.category?.[0]?.id ?? null;
     setSelectedCategoryId(catId);
@@ -84,18 +90,24 @@ export default function ModerationDetail({
       ? "✗ Rejected"
       : "—";
 
-  async function handleDecision(action: "approved" | "rejected") {
+  async function handleDecision(action: "approved" | "rejected", reason?: string) {
     if (!item) return;
     setStatus("loading");
     setActionError(null);
 
     const finalSubcategoryId = selectedSubcategoryId ?? item.subcategory_id;
+    const reviewerNote = action === "rejected" ? (reason?.trim() || null) : null;
 
     const { data: { user } } = await supabase.auth.getUser();
 
     const { error: updateError } = await supabase
       .from("moderation_queue")
-      .update({ status: action, subcategory_id: finalSubcategoryId, reviewed_by: user?.id ?? null })
+      .update({
+        status: action,
+        subcategory_id: finalSubcategoryId,
+        reviewed_by: user?.id ?? null,
+        reviewer_note: reviewerNote,
+      })
       .eq("id", item.id);
 
     if (updateError) {
@@ -313,6 +325,17 @@ export default function ModerationDetail({
                 {(item.status ?? 'pending').charAt(0).toUpperCase() + (item.status ?? 'pending').slice(1)}
               </div>
             </div>
+
+            {item.reviewer_note && (
+              <div>
+                <label className="block text-xs sm:text-sm font-medium text-muted mb-1.5">
+                  Reviewer note
+                </label>
+                <div className="bg-panel-2 bg-panel-2 rounded-lg px-3 py-2.5 text-xs sm:text-sm text-ink whitespace-pre-wrap">
+                  {item.reviewer_note}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Footer Actions */}
@@ -322,43 +345,97 @@ export default function ModerationDetail({
                 {actionError}
               </p>
             )}
-            <div className="flex gap-2 justify-end">
-              <button
-                onClick={onClose}
-                className="rounded-lg px-4 py-2.5 text-sm font-medium text-muted hover:bg-panel-2 hover:bg-panel-2 transition-colors"
-              >
-                Close
-              </button>
-
-              {item.status === "pending" && (
-                <>
+            {confirmingReject ? (
+              <div className="flex flex-col gap-2">
+                <label htmlFor="reject-reason" className="text-xs sm:text-sm font-medium text-muted">
+                  Reason (optional)
+                </label>
+                <textarea
+                  id="reject-reason"
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  rows={2}
+                  placeholder="Tell the submitter why this URL was rejected"
+                  className="w-full rounded-lg border border-line bg-panel px-3 py-2.5 text-xs sm:text-sm text-ink placeholder:text-muted"
+                />
+                <div className="flex gap-2 justify-end">
                   <button
-                    onClick={() => handleDecision("rejected")}
+                    onClick={() => { setConfirmingReject(false); setRejectReason(""); }}
+                    disabled={status === "loading"}
+                    className="rounded-lg px-4 py-2.5 text-sm font-medium text-muted hover:bg-panel-2 transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => handleDecision("rejected", rejectReason)}
                     disabled={status === "loading"}
                     className="rounded-lg bg-ember px-4 py-2.5 text-sm font-medium text-ink hover:bg-danger disabled:opacity-50 transition-colors"
                   >
-                    Reject
+                    Confirm reject
+                  </button>
+                </div>
+              </div>
+            ) : confirmingApprove ? (
+              <div className="flex flex-col gap-2">
+                <p className="text-xs sm:text-sm font-medium text-muted">
+                  Approve this URL and add it to the database?
+                </p>
+                <div className="flex gap-2 justify-end">
+                  <button
+                    onClick={() => setConfirmingApprove(false)}
+                    disabled={status === "loading"}
+                    className="rounded-lg px-4 py-2.5 text-sm font-medium text-muted hover:bg-panel-2 transition-colors disabled:opacity-50"
+                  >
+                    Cancel
                   </button>
                   <button
                     onClick={() => handleDecision("approved")}
                     disabled={status === "loading"}
                     className="rounded-lg bg-ok px-4 py-2.5 text-sm font-medium text-ink hover:bg-ok disabled:opacity-50 transition-colors"
                   >
-                    Approve
+                    Confirm approve
                   </button>
-                </>
-              )}
-
-              {item.status !== "pending" && (
+                </div>
+              </div>
+            ) : (
+              <div className="flex gap-2 justify-end">
                 <button
-                  onClick={handleUndo}
-                  disabled={status === "loading"}
-                  className="rounded-lg bg-panel-3 px-4 py-2.5 text-sm font-medium text-ink hover:bg-panel-3 disabled:opacity-50 transition-colors"
+                  onClick={onClose}
+                  className="rounded-lg px-4 py-2.5 text-sm font-medium text-muted hover:bg-panel-2 hover:bg-panel-2 transition-colors"
                 >
-                  Undo
+                  Close
                 </button>
-              )}
-            </div>
+
+                {item.status === "pending" && (
+                  <>
+                    <button
+                      onClick={() => { setConfirmingApprove(false); setConfirmingReject(true); }}
+                      disabled={status === "loading"}
+                      className="rounded-lg bg-ember px-4 py-2.5 text-sm font-medium text-ink hover:bg-danger disabled:opacity-50 transition-colors"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      onClick={() => { setConfirmingReject(false); setConfirmingApprove(true); }}
+                      disabled={status === "loading"}
+                      className="rounded-lg bg-ok px-4 py-2.5 text-sm font-medium text-ink hover:bg-ok disabled:opacity-50 transition-colors"
+                    >
+                      Approve
+                    </button>
+                  </>
+                )}
+
+                {item.status !== "pending" && (
+                  <button
+                    onClick={handleUndo}
+                    disabled={status === "loading"}
+                    className="rounded-lg bg-panel-3 px-4 py-2.5 text-sm font-medium text-ink hover:bg-panel-3 disabled:opacity-50 transition-colors"
+                  >
+                    Undo
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
