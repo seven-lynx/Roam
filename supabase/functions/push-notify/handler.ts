@@ -14,15 +14,30 @@
 //   3. Sends to Firebase Cloud Messaging for Android tokens
 //   4. Sends via Web Push API for web subscriptions
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { sendEmail, type SendEmailInput, type SendEmailResult } from '../_shared/resend.ts'
 
 // The handler is separated from index.ts so tests can import it without
-// registering Deno.serve or reading env at module load. Every environment
-// value is passed in by index.ts (production) or the test (local stub).
+// registering Deno.serve, reading env at module load, or pulling the Supabase
+// client package into the test bundle. Every environment value and the admin
+// client are passed in by index.ts (production) or the test (local stub).
+// The `from()` builder is deliberately loose: a fake only implements the two
+// tables and chains this handler calls.
+export interface PushNotifyAdminClient {
+  // deno-lint-ignore no-explicit-any
+  from(table: string): any
+  auth: {
+    admin: {
+      getUserById(id: string): Promise<{
+        data: { user?: { email?: string } | null } | null
+        error: { message: string } | null
+      }>
+    }
+  }
+}
+
 export interface PushNotifyConfig {
   supabaseUrl: string
-  serviceRoleKey: string
+  adminClient: PushNotifyAdminClient
   fcmServiceAccount?: string
   fcmProjectId?: string
   vapidPublicKey?: string
@@ -33,8 +48,6 @@ export interface PushNotifyConfig {
   fcmBaseUrl?: string
   fetchImpl?: typeof fetch
   sendEmail?: (input: SendEmailInput) => Promise<SendEmailResult>
-  // deno-lint-ignore no-explicit-any
-  adminClient?: ReturnType<typeof createClient<any>>
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -633,9 +646,6 @@ export async function handlePushNotify(
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-  const supabaseUrl = config.supabaseUrl
-  const serviceRoleKey = config.serviceRoleKey
-
   // FCM config
   const fcmServiceAccount = config.fcmServiceAccount
   const fcmProjectId = config.fcmProjectId
@@ -680,7 +690,7 @@ export async function handlePushNotify(
 
   // Query the recipient's notification settings, then decide which channels
   // (push and/or email) should fire for this notification.
-  const adminClient = config.adminClient ?? createClient(supabaseUrl, serviceRoleKey)
+  const adminClient = config.adminClient
 
   // Honour per-type notification preferences (opt-out). A missing type or a
   // missing channel flag means enabled; only an explicit `push: false` /
@@ -759,7 +769,7 @@ export async function handlePushNotify(
             .eq('id', r.token.id)
             .then(
               () => console.log('[push-notify] Removed stale FCM token:', r.token.token.slice(0, 20)),
-              (delErr) => console.error('[push-notify] Failed to remove stale FCM token:', delErr),
+              (delErr: unknown) => console.error('[push-notify] Failed to remove stale FCM token:', delErr),
             )
         }
       }

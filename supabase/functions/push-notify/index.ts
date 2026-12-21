@@ -5,12 +5,19 @@
 // The request handler lives in handler.ts so the edge-function tests can import
 // it without starting a server or reading env. This file is the only place that
 // reads env and the only place that registers Deno.serve.
-import { handlePushNotify, type PushNotifyConfig } from './handler.ts'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import {
+  handlePushNotify,
+  type PushNotifyAdminClient,
+  type PushNotifyConfig,
+} from './handler.ts'
 
 function configFromEnv(): PushNotifyConfig {
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   return {
-    supabaseUrl: Deno.env.get('SUPABASE_URL')!,
-    serviceRoleKey: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    supabaseUrl,
+    adminClient: createClient(supabaseUrl, serviceRoleKey) as unknown as PushNotifyAdminClient,
     fcmServiceAccount: Deno.env.get('FCM_SERVICE_ACCOUNT_JSON'),
     fcmProjectId: Deno.env.get('FCM_PROJECT_ID'),
     vapidPublicKey: Deno.env.get('VAPID_PUBLIC_KEY'),
