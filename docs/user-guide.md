@@ -1,5 +1,8 @@
 # Roam user guide
 
+**Status:** current
+**Last Updated:** 2026-12-21
+
 This guide documents one repository: Roam, a web-discovery platform at
 https://github.com/seven-lynx/Roam.git. It is written for a human who wants to
 run, operate, or build on the repository. Everything here traces to a file and
@@ -29,8 +32,8 @@ Source checkout: `<repo-root>`, branch `feat/02-rel`, last commit
 
 Roam is a web-discovery platform: a user presses one button and lands on a
 random, interest-matched, human-curated URL, with no feed, no infinite scroll,
-and no algorithm that optimizes for engagement time (README.md:1-5,
-CLAUDE.md:1-4). It is a spiritual successor to StumbleUpon.
+and no algorithm that optimizes for engagement time (README.md:1-5).
+It is a spiritual successor to StumbleUpon.
 
 - **Who it is for**: end users on three surfaces (browser extension, Android
   app, web portal), plus moderators and seeders who curate the URL pool.
@@ -45,7 +48,8 @@ CLAUDE.md:1-4). It is a spiritual successor to StumbleUpon.
 - **Version**: no single repo version. Components version independently:
   - Browser extension 0.6.0 (extension/package.json:3, extension/manifest.json:4)
   - Web app 0.1.0 (web/package.json:3)
-  - Android app 1.7.0, versionCode 37 (android/app/build.gradle.kts:36-37)
+  - Android app 1.6.0, versionCode 36 (android/app/build.gradle.kts:41-42);
+    `feat/02-rel` bumps this to 1.7.0, versionCode 37
   - Discovery RPC `roam()` at v39 (docs/API.md; latest migration
     supabase/migrations/20261109140000_roam_v39_exhaustion_reason.sql)
 
@@ -156,7 +160,7 @@ Where state lives on disk:
   Do not hand-edit these.
 - **Gitignored / local-only** (.gitignore): node_modules/, .env, .env.local,
   dist/, dist-firefox/, .next/, most of scripts/* (an allowlist of 7 scripts is
-  tracked), .roam-local/, scripts/.cache/, android local.properties + keystore +
+  tracked), scripts/.cache/, android local.properties + keystore +
   google-services.json, storage/, artifacts/, assets/Screenshots/.
 - **Reset / clean**: `supabase db reset` drops, re-migrates, and re-seeds per
   config.toml `[db.seed]`; `git clean -xdf` removes untracked build output; the
@@ -205,7 +209,7 @@ wilson_score / roam_score_static                    ratings (upsert on user,url)
 (build dist-firefox/), `--watch` (watch mode), `--no-upload` (production build,
 keep source maps local). No other flags exist.
 
-### Android (CLAUDE.md "Android")
+### Android (README.md "Android app")
 
 - `./gradlew assembleRelease` (APK)
 - `./gradlew bundleRelease` (AAB)
@@ -213,7 +217,7 @@ keep source maps local). No other flags exist.
 - `./gradlew connectedAndroidTest` (needs an emulator)
 
 Agent rule: do not run Gradle build or unit-test tasks; the human builds in
-Android Studio (CLAUDE.md "Conventions > Android").
+Android Studio (project convention).
 
 ### Seeders and management tools (scripts/, scripts/README.md)
 
@@ -229,7 +233,7 @@ Android Studio (CLAUDE.md "Conventions > Android").
 - `node scripts/flush-seeders.mjs --step flush`
 - `node scripts/verify-roam-rpc.mjs` - static guard on the roam() RPC invariants.
 
-### Supabase CLI (CLAUDE.md "Supabase")
+### Supabase CLI
 
 - `supabase db push --workdir <repo> --yes`
 - `supabase functions deploy <fn> --project-ref <ref> --workdir <repo>`
@@ -402,7 +406,7 @@ invocations, storage), and scripts/.cache dead-link progress JSON.
 
 ## 11. For skill authors
 
-Verbs an agent calls (CLAUDE.md "Common Tasks"):
+Verbs an agent calls (project scripts and docs):
 
 - Web: `pnpm dev|build|test|test:ci|lint`
 - Extension: `pnpm build|build -- --firefox|dev|test|typecheck`
@@ -412,7 +416,7 @@ Verbs an agent calls (CLAUDE.md "Common Tasks"):
 - GitHub: `gh run list|view`
 - notes2issues flow: draft -> approve -> create --ids ... --dry-run
 
-Never (CLAUDE.md "Hard rules" + "Conventions"):
+Never (project rules):
 
 - Run Android Gradle build or unit tests.
 - Hand-edit dist/ or dist-firefox/.
@@ -431,8 +435,8 @@ Gates:
 
 Source of truth:
 
-- `.clinerules/00-core.md` wins over CLAUDE.md when they differ.
-- `.roam-local/docs/CONTEXT.md` for current state.
+- Project rules win over `README.md` when they differ.
+- `docs/ROADMAP.md` for current work and post-launch plans.
 - docs/API.md for the RPC/HTTP contract.
 - supabase/SCHEMA.md for schema.
 - supabase/CHANGELOG.md for roam() history.
@@ -445,7 +449,7 @@ Source of truth:
 | MIT + commercial dual license | LICENSE:1-3 "MIT License ... (c) 2026 7Lynx"; COMMERCIAL_LICENSE.md |
 | Extension v0.6.0 | extension/package.json:3; extension/manifest.json:4 |
 | Web v0.1.0, Next 16.2.4, React 19.2.4 | web/package.json:3, dependencies |
-| Android 1.7.0, code 37, SDK 26/36 | android/app/build.gradle.kts:36-37, :33-35 |
+| Android 1.6.0, code 36, SDK 26/36 (feat/02-rel bumps to 1.7.0 / code 37) | android/app/build.gradle.kts:35, :39-42 |
 | Deno 2 edge runtime | supabase/config.toml `[edge_runtime] deno_version = 2` |
 | roam count clamp 1-10 default 1 | supabase/functions/roam/index.ts:103 |
 | roam circuit breaker 5 fails / 60 s | supabase/functions/roam/index.ts:21-22 |
@@ -479,7 +483,7 @@ Unverified items:
 
 ## Sources
 
-- README.md, CLAUDE.md, docs/INDEX.md, docs/GLOSSARY.md, docs/ALGORITHM.md,
+- README.md, docs/INDEX.md, docs/GLOSSARY.md, docs/ALGORITHM.md,
   docs/ARCHITECTURE.md, docs/API.md (this repo).
 - package.json (root, web/, extension/), pnpm-workspace.yaml, deno.json,
   supabase/config.toml, .gitignore, .env.example, scripts/README.md,

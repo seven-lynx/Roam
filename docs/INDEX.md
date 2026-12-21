@@ -34,6 +34,7 @@ This index is the entry point to the repository documentation. Start with the qu
 | [STORE_SUBMISSION_GUIDE.md](STORE_SUBMISSION_GUIDE.md) | Store submission guide |
 | [TAG_SYSTEM.md](TAG_SYSTEM.md) | Tag graph: tables, deployment state, pending tag-boost work |
 | [HELP_FAQ.md](HELP_FAQ.md) | User help and FAQ: accounts, discovery, collections, profiles, platforms |
+| [user-guide.md](user-guide.md) | Human guide to running, operating, and building on Roam |
 | [SECRETS_AUDIT.md](SECRETS_AUDIT.md) | Secret inventory, rotation procedure, and scan coverage |
 | [VISUAL-RECORDING.md](VISUAL-RECORDING.md) | Automated screenshot/video capture for every web + Android screen |
 
