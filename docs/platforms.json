@@ -1,5 +1,6 @@
 {
   "progress": {"closed":0,"total":0},
+  "states": {"backend":"live","web":"live","extension":"live","android":"live"},
   "platforms": [
     { "id": "backend", "name": "backend", "state": "live" },
     { "id": "web", "name": "web", "state": "live" },

@@ -165,6 +165,15 @@ channel means enabled; only an explicit `push: false` / `email: false` skips tha
 channel. Email is additionally limited to `url_approved` and `url_rejected`, and
 is skipped when `user_settings.email_notifications` is false.
 
+**Local test:** `functions/_tests/push-notify-exhaustion.test.ts` drives the request
+handler for the `discovery_exhausted` row `claim_exhaustion_notifications()` inserts,
+against the in-process FCM stub in `functions/_tests/fcm-stub.ts`, and asserts one
+Android `messages:send` and no email. Run it with the other edge-function suites:
+
+```powershell
+deno test --frozen-lockfile supabase/functions/_tests/
+```
+
 ## Useful references
 
 - [Changelog](./CHANGELOG.md) — notable schema, RLS, and Edge Function changes
