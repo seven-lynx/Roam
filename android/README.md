@@ -240,9 +240,13 @@ If both queues are empty (first launch, filter change, offline recovery), the ap
 5. **Skip** (thumbs down) → rates -1, navigates to the next URL
 6. Long-press config sheet → save for later, share, add to collection, report broken link, roam within category
 
+### Background Sync
+
+`SyncWorker` schedules restart-safe replay of the pending ratings outbox through WorkManager: an hourly periodic request with a 15-minute flex window and a network constraint, a charging-only one-time backfill, a sync on app open, and a manual `SyncWorker.syncNow(context)` entry point. No foreground service, exact alarm or battery-optimization exemption is requested for sync. See [docs/BACKGROUND_SYNC.md](../docs/BACKGROUND_SYNC.md).
+
 ### Offline Ratings
 
-Ratings that fail due to no connectivity are pushed onto `pendingRatings`. `connectivityFlow` observes network state; when the device comes back online, all queued ratings are flushed to Supabase.
+Ratings that fail due to no connectivity are queued in `PendingRatingStore`, which persists them in SharedPreferences (`pending_ratings`) so a killed process loses nothing. `connectivityFlow` observes network state; when the device comes back online, the queue is replayed to Supabase. Each entry carries a client UUID and the rate function upserts on `(user_id, url_id)`, so a replay is idempotent; a newer vote for the same URL replaces the older queued vote. See [docs/OFFLINE_SYNC.md](../docs/OFFLINE_SYNC.md).
 
 ### WebView Dark Mode
 

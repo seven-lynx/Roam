@@ -6,7 +6,7 @@ Roam's backend runs on Supabase and provides authentication, the PostgreSQL sche
 
 - `migrations/` — schema changes and RLS policies (full schema history)
 - `functions/` — 31 Deno Edge Functions
-- `scripts/` — backend tooling (e.g. `check-migrations.mjs` migration drift check)
+- `scripts/` — backend tooling (e.g. `check-migrations.mjs` migration drift check and `--rls` corpus audit)
 - `config.toml` — Supabase project configuration
 
 ## Current responsibilities
@@ -24,6 +24,7 @@ Roam's backend runs on Supabase and provides authentication, the PostgreSQL sche
 - Update [docs/API.md](../docs/API.md) when request or response shapes change
 - Use `supabase db push --project-ref yrhckctwtdjowulfuaqc --password <db-password>` to apply migrations to production (always pass `--project-ref` — the CLI **is** linked to `roam-staging`, `awycbpktifjibdasyqzk`); `supabase functions deploy <name> --project-ref <ref>` to deploy functions
 - Before a release, run `node supabase/scripts/check-migrations.mjs` to confirm local and remote migration history are in sync
+- After touching policies, tables or views, run `node supabase/scripts/check-migrations.mjs --rls` to audit the corpus offline (see [docs/RLS_HARDENING.md](../docs/RLS_HARDENING.md))
 
 ## Migrations
 
@@ -60,6 +61,10 @@ supabase db push --include-all
 
 Note: the CLI reads the keychain credential set by `supabase link`, **not**
 `SUPABASE_DB_PASSWORD` in `.env` — so editing `.env` alone does nothing.
+
+### RLS audit
+
+`node supabase/scripts/check-migrations.mjs --rls` walks the corpus offline and fails on a live public table without RLS, a public table with no policy that is not in `SERVICE_ROLE_ONLY`, or a view without `security_invoker = true`. The default invocation (no `--rls`) remains the production drift check.
 
 ### Tag graph migrations conflict with the existing `url_tags` table
 

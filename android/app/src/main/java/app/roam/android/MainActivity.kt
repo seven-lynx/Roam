@@ -12,6 +12,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import app.roam.android.data.AuthCallback
 import app.roam.android.data.AuthCallbackResult
+import app.roam.android.data.ShareTarget
 import app.roam.android.data.supabase
 import app.roam.android.ui.screen.CategoryOnboardingScreen
 import app.roam.android.ui.screen.MainScreen
@@ -48,6 +49,7 @@ class MainActivity : ComponentActivity() {
         // and Supabase throws "both auth code and code verifier should be non-empty".
         lifecycleScope.launch {
             supabase.auth.sessionStatus.first { it !is SessionStatus.Initializing }
+            handleShareIntent(intent)
             handleDeepLink(intent)
         }
         setContent {
@@ -105,8 +107,21 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleShareIntent(intent)
         handleDeepLink(intent)
     }
+
+    /**
+     * Android share target: another app sent text, usually a URL, to Roam. The URL comes from
+     * ShareTarget; the extra is cleared so an activity recreation does not open it again.
+     */
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND || intent.type != "text/plain") return
+        val url = ShareTarget.extractUrl(intent.getStringExtra(Intent.EXTRA_TEXT)) ?: return
+        intent.removeExtra(Intent.EXTRA_TEXT)
+        mainVm.navigateTo(url)
+    }
+
     private fun handleDeepLink(intent: Intent?) {
         val uri = intent?.data ?: intent?.getStringExtra("notification_url")?.toUri() ?: return
         val rawUri = uri.toString()

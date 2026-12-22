@@ -19,7 +19,7 @@ This index is the entry point to the repository documentation. Start with the qu
 - [VISUAL-RECORDING.md](VISUAL-RECORDING.md) — automated screenshot + video capture.
 - [DOCS.md](DOCS.md) — documentation conventions and contribution guidelines.
 
-**Last Updated:** 2026-11-08
+**Last Updated:** 2026-12-22
 
 ## Reference docs
 
@@ -32,7 +32,11 @@ This index is the entry point to the repository documentation. Start with the qu
 | [BADGE_SYSTEM_ARCHITECTURE.md](BADGE_SYSTEM_ARCHITECTURE.md) | Badge system and XP economy |
 | [GLOSSARY.md](GLOSSARY.md) | Product and scoring terminology |
 | [STORE_SUBMISSION_GUIDE.md](STORE_SUBMISSION_GUIDE.md) | Store submission guide |
-| [TAG_SYSTEM.md](TAG_SYSTEM.md) | Tag graph: tables, deployment state, pending tag-boost work |
+| [TAG_SYSTEM.md](TAG_SYSTEM.md) | Tag graph: tables, deployment state, tagging tiers, pending tag-boost work |
+| [HISTORY_INGESTION.md](HISTORY_INGESTION.md) | Per-platform browsing history routes, consent copy, store disclosures |
+| [RLS_HARDENING.md](RLS_HARDENING.md) | RLS rules, policy template and the offline corpus audit |
+| [OFFLINE_SYNC.md](OFFLINE_SYNC.md) | Durable outbox, idempotent replay, updated_at cursor and soft deletes |
+| [BACKGROUND_SYNC.md](BACKGROUND_SYNC.md) | Android WorkManager schedule, backfill, sync-on-open and manual sync |
 | [HELP_FAQ.md](HELP_FAQ.md) | User help and FAQ: accounts, discovery, collections, profiles, platforms |
 | [user-guide.md](user-guide.md) | Human guide to running, operating, and building on Roam |
 | [SECRETS_AUDIT.md](SECRETS_AUDIT.md) | Secret inventory, rotation procedure, and scan coverage |
