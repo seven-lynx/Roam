@@ -11,6 +11,18 @@ type Entry = { version: string; date: string; items: string[] };
 
 const ANDROID_ENTRIES: Entry[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-21",
+    items: [
+      "Sign-in recovery — a rejected Google sign-in no longer crashes the app: it reports the failure and returns you to the picker, a double tap while the browser opens no longer breaks the handshake, and an already-handled callback is ignored.",
+      "A steadier feed — prefetched pages now tell the server which domains are already queued and record themselves as seen when they reach the screen, so the queue refills instead of falling back to a network roam.",
+      "Empty feed, explained — the screen and status bar now say which kind of dry: the pool is empty, every domain is cooling down (and when the first returns), or your own filters are hiding what is left.",
+      "Interests save in one go — the picker remembers categories vs topics, adds a Select all action, and saves in one transaction so a partial save cannot wipe your filters.",
+      "Ratings, collections and reports survive a restore — the last page's pool id is saved with its URL and title, and placeholder pages stop sending a blank id.",
+      "Quiet fixes — URL submissions report the real status and body, native crashes symbolicate in Sentry for future builds, and the \"Feed resting\" line shows the right hours against the current time.",
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2026-11-07",
     items: [
