@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
+import { CollectionsBrowser, type PublicCollection } from './CollectionsBrowser';
 
 export const revalidate = 60;
 
@@ -19,10 +20,25 @@ export default async function CollectionsPage() {
 
   const { data: collections } = await supabase
     .from('collections')
-    .select('id, name, slug, created_at, profiles(username, display_name)')
+    .select('id, name, slug, created_at, item_count:collection_items(count), profiles(username, display_name)')
     .eq('is_public', true)
     .order('created_at', { ascending: false })
     .limit(50);
+
+  const items: PublicCollection[] = (collections ?? []).map((col) => {
+    const owner = col.profiles as unknown as { username: string; display_name: string } | null;
+    const countRow = Array.isArray(col.item_count)
+      ? (col.item_count as unknown as { count?: number }[])[0]
+      : null;
+    return {
+      id: col.id,
+      name: col.name,
+      slug: col.slug,
+      createdAt: col.created_at,
+      ownerName: owner ? owner.display_name || owner.username : null,
+      itemCount: Number(countRow?.count ?? 0),
+    };
+  });
 
   return (
     <div className="min-h-full bg-screen">
@@ -35,33 +51,8 @@ export default async function CollectionsPage() {
           </p>
         </div>
 
-        {collections && collections.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {collections.map((col) => {
-              const owner = col.profiles as unknown as { username: string; display_name: string } | null;
-              return (
-                <Link
-                  key={col.id}
-                  href={`/collections/${col.slug}`}
-                  className="flex flex-col justify-between rounded-xl border border-line p-5 hover:bg-panel-2 transition-colors group"
-                >
-                  <div>
-                    <h2 className="text-base font-semibold text-ink group-hover:underline">
-                      {col.name}
-                    </h2>
-                    {owner && (
-                      <p className="text-xs text-muted mt-1">
-                        by {owner.display_name || owner.username}
-                      </p>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted mt-3">
-                    {new Date(col.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short' })}
-                  </p>
-                </Link>
-              );
-            })}
-          </div>
+        {items.length > 0 ? (
+          <CollectionsBrowser collections={items} />
         ) : (
           <div className="flex flex-col items-center gap-4 py-16 text-center">
             <p className="text-sm text-muted">No collections yet.</p>

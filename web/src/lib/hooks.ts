@@ -54,8 +54,8 @@ export function useSession() {
 
 /** Thin wrapper — prefer useAuth() directly. */
 export function useProfile() {
-  const { profile, loading } = useAuth();
-  return { profile, loading, error: null };
+  const { profile, loading, error } = useAuth();
+  return { profile, loading, error };
 }
 
 /**
@@ -71,26 +71,33 @@ export function useUserCategories() {
   const { session, loading: sessionLoading } = useSession();
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (sessionLoading || !session?.user.id) return;
 
     setLoading(true);
+    setError(null);
     let cancelled = false;
     (async () => {
       try {
-        const { data } = await supabase
+        const { data, error: loadError } = await supabase
           .from('user_categories')
           .select('category_id, subcategory_id')
           .eq('user_id', session.user.id);
 
-        if (!cancelled) {
-          setCategories(
-            (data ?? [])
-              .filter((d) => d.subcategory_id == null)
-              .map((d) => d.category_id),
-          );
+        if (cancelled) return;
+        if (loadError) {
+          setError(loadError.message);
+          return;
         }
+        setCategories(
+          (data ?? [])
+            .filter((d) => d.subcategory_id == null)
+            .map((d) => d.category_id),
+        );
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load categories');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -99,7 +106,7 @@ export function useUserCategories() {
     return () => { cancelled = true; };
   }, [supabase, session?.user.id, sessionLoading]);
 
-  return { categories, loading };
+  return { categories, loading, error };
 }
 
 /**

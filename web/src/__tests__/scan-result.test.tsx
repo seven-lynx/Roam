@@ -96,6 +96,18 @@ describe('ScanResult — dry feed', () => {
     expect(screen.getByText(/Loosen them in Settings/)).toBeInTheDocument();
   });
 
+  it('offers Settings as the way out of hidden filters and an empty pool', () => {
+    renderDry({ reason: 'filters', scope: 'subcategory:abc', available_later: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(openAppView).toHaveBeenCalledWith('/settings', 'Settings');
+  });
+
+  it('does not offer Settings for a cooldown, which only waiting fixes', () => {
+    const later = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    renderDry({ reason: 'cooldown', scope: 'category:abc', available_later: later });
+    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
+  });
+
   it('keeps the generic copy when the reply carried no reason', () => {
     renderDry(null);
     expect(screen.getByText('no signal')).toBeInTheDocument();

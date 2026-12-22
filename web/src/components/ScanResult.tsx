@@ -90,6 +90,7 @@ export function ScanResult({ target, error, exhaustion, actionRef, onAgain, onCl
 
   if (!target) {
     const why = explainExhaustion(exhaustion);
+    const canAdjust = exhaustion?.reason === 'filters' || exhaustion?.reason === 'pool_empty';
     return (
       <div className="panel w-full max-w-md" role="status">
         <div className="panel-head"><span className="led" />{why?.head ?? 'no signal'}</div>
@@ -105,6 +106,9 @@ export function ScanResult({ target, error, exhaustion, actionRef, onAgain, onCl
               Scan again
             </button>
             <button type="button" className="btn btn-secondary" onClick={() => { onClose(); openAppView('/collections', 'Collections'); }}>Collections</button>
+            {canAdjust && (
+              <button type="button" className="btn btn-secondary" onClick={() => { onClose(); openAppView('/settings', 'Settings'); }}>Settings</button>
+            )}
             <button type="button" className="btn btn-ghost" onClick={onClose}>Close</button>
           </div>
         </div>
