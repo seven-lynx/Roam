@@ -36,6 +36,7 @@ This index is the entry point to the repository documentation. Start with the qu
 | [HISTORY_INGESTION.md](HISTORY_INGESTION.md) | Per-platform browsing history routes, consent copy, store disclosures |
 | [RLS_HARDENING.md](RLS_HARDENING.md) | RLS rules, policy template and the offline corpus audit |
 | [OFFLINE_SYNC.md](OFFLINE_SYNC.md) | Durable outbox, idempotent replay, updated_at cursor and soft deletes |
+| [BACKGROUND_SYNC.md](BACKGROUND_SYNC.md) | Android WorkManager schedule, backfill, sync-on-open and manual sync |
 | [HELP_FAQ.md](HELP_FAQ.md) | User help and FAQ: accounts, discovery, collections, profiles, platforms |
 | [user-guide.md](user-guide.md) | Human guide to running, operating, and building on Roam |
 | [SECRETS_AUDIT.md](SECRETS_AUDIT.md) | Secret inventory, rotation procedure, and scan coverage |

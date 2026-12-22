@@ -10,6 +10,7 @@ import app.roam.android.data.supabase
 import app.roam.android.util.Env
 import app.roam.android.util.AppIconManager
 import app.roam.android.util.SoundManager
+import app.roam.android.worker.SyncWorker
 import app.roam.android.worker.TokenRefreshWorker
 import io.sentry.android.core.SentryAndroid
 
@@ -87,6 +88,12 @@ class RoamApplication : Application() {
 
         // Schedule silent token refresh every 12 h (idempotent — KEEP policy)
         TokenRefreshWorker.schedule(this)
+
+        // Background sync the OS allows: hourly periodic, charging-only backfill and sync on open.
+        // No foreground service, exact alarm or battery-optimization exemption is requested.
+        SyncWorker.schedule(this)
+        SyncWorker.scheduleChargingBackfill(this)
+        SyncWorker.syncOnOpen(this)
 
         createNotificationChannel()
 
