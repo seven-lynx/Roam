@@ -4,6 +4,9 @@ All notable changes to the Roam Android app.
 
 ## [Unreleased]
 
+### Changed
+- The launcher icon is now one fixed icon, the dark mechanical lynx, for every theme. The Classic/ROAM-OS activity-alias icon switch, `AppIconManager`, its callers and the ROAM-OS icon resources are removed; `MainActivity` carries the launcher intent filter and the adaptive icon is the lynx art on a `#111827` ground.
+
 ### Fixed
 - A transient 504 from `rate` no longer arrives as an "UnauthorizedRestException" Sentry group or drops the rating. supabase-kt 3.0.2 maps every status except 400, 401 and 404 to `UnauthorizedRestException`, so the client reads the real HTTP status: a 5xx, 408 or 429 queues the rating for retry instead of reporting it, and `rate()` now waits for an access token the same way `roam()` and `submitUrl()` do (issue #181).
 - Expected submit-url rejections no longer file Sentry warnings. 400 is input validation (not a URL, or not http/https), 422 is Safe Browsing and 429 is the hourly cap; the toast already carries the server's message, so only 5xx and unknown outcomes are reported (issue #182).

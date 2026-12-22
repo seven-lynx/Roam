@@ -112,7 +112,6 @@ android/
 │   │   │       │   ├── ConnectivityFlow.kt       # Flow<Boolean> via NetworkCallback
 │   │   │       │   ├── Env.kt                    # Startup validation of BuildConfig fields
 │   │   │       │   ├── Logger.kt
-│   │   │       │   ├── AppIconManager.kt         # theme-locked launcher icon switcher
 │   │   │       │   └── SwipeDirection.kt         # resolveSwipeAction(dx, dy) → "roam"|"like"|"skip"|null
 │   │   │       ├── viewmodel/
 │   │   │       │   ├── AuthViewModel.kt          # Loading/Unauthenticated/NeedsOnboarding/Authenticated

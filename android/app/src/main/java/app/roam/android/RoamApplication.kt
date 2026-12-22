@@ -8,7 +8,6 @@ import android.os.Build
 import app.roam.android.BuildConfig
 import app.roam.android.data.supabase
 import app.roam.android.util.Env
-import app.roam.android.util.AppIconManager
 import app.roam.android.util.SoundManager
 import app.roam.android.worker.SyncWorker
 import app.roam.android.worker.TokenRefreshWorker
@@ -18,8 +17,6 @@ class RoamApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Apply the launcher icon matching the saved theme before the activity launches.
-        applyThemeIcon()
         // Validate environment variables first, before any other initialization
         Env.validateAtStartup()
 
@@ -123,11 +120,6 @@ class RoamApplication : Application() {
     private fun isRunningUnitTest(): Boolean =
         runCatching { Class.forName("org.robolectric.Robolectric") }.isSuccess
 
-    private fun applyThemeIcon() {
-        val roamOs = getSharedPreferences("roam_saved", Context.MODE_PRIVATE)
-            .getString("app_theme_variant", "roam_os") == "roam_os"
-        AppIconManager.apply(this, roamOs)
-    }
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
