@@ -66,6 +66,29 @@ sealed interface SubmitResult {
  */
 class RetryableRoamException(message: String) : Exception(message)
 
+/** HTTP statuses that can succeed later: timeout, rate limit, or server failure. */
+internal fun isRetryableHttpStatus(status: Int): Boolean =
+    status == 408 || status == 429 || status in 500..599
+
+/**
+ * True when [this] or a cause is an offline error or a retryable server
+ * response. supabase-kt 3.0.2 maps every non-400/401/404 response to
+ * UnauthorizedRestException, so a 504 from an Edge Function arrives with an
+ * auth-sounding class; [io.github.jan.supabase.exceptions.RestException.statusCode]
+ * is the status to trust.
+ */
+internal fun Throwable.isRetryableFailure(): Boolean {
+    var current: Throwable? = this
+    while (current != null) {
+        if (current is java.io.IOException) return true
+        if (current is io.github.jan.supabase.exceptions.RestException &&
+            isRetryableHttpStatus(current.statusCode)
+        ) return true
+        current = current.cause
+    }
+    return false
+}
+
 /**
  * Body for the batch path of POST /functions/v1/roam.
  *
@@ -331,6 +354,13 @@ class RoamRepository {
         // No placeholder page may reach the wire with a blank id: rate answers 400
         // for it, and a swallowed 400 is how #89 hid for months.
         require(urlId.isNotBlank()) { "url_id required" }
+        // Same token-availability guard as roam()/submitUrl(): supabase-kt can
+        // report Authenticated before the access token reaches storage, and a
+        // header-less rate call comes back 401.
+        if (!ensureAuthenticated()) {
+            val status = supabase.auth.sessionStatus.value
+            throw IllegalStateException("Session not authenticated: $status")
+        }
         val body = buildJsonObject {
             put("url_id", urlId)
             put("value", value)

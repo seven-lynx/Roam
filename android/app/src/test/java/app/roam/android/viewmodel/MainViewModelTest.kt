@@ -867,4 +867,17 @@ class MainViewModelTest {
         coVerify(exactly = 1) { repo.createCollection("Later") }
         coVerify(exactly = 0) { repo.addUrlToCollection(any(), any()) }
     }
+
+    // --- submit-url reporting filter (#182) ------------------------------------
+
+    @Test
+    fun `expected submit-url client responses are not reported to Sentry`() {
+        assertFalse(shouldReportSubmitFailure(400))
+        assertFalse(shouldReportSubmitFailure(422))
+        assertFalse(shouldReportSubmitFailure(429))
+        assertTrue(shouldReportSubmitFailure(null))
+        assertTrue(shouldReportSubmitFailure(401))
+        assertTrue(shouldReportSubmitFailure(500))
+        assertTrue(shouldReportSubmitFailure(503))
+    }
 }
