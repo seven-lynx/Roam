@@ -18,6 +18,8 @@ export interface Profile {
 interface AuthContextValue {
   session: Session | null;
   profile: Profile | null;
+  /** Last profile-load failure, or null when the read succeeded. */
+  error: string | null;
   loading: boolean;
   walkthroughCompleted: boolean;
   /** Re-fetches the profile from the DB (e.g. after the walkthrough finishes). */
@@ -27,6 +29,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue>({
   session: null,
   profile: null,
+  error: null,
   loading: true,
   walkthroughCompleted: false,
   refresh: async () => undefined,
@@ -45,15 +48,17 @@ export function AuthProvider({ initialSession, children }: AuthProviderProps) {
   const supabase = supabaseClient;
   const [session, setSession] = useState<Session | null>(initialSession);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const loadProfile = useCallback(
     async (userId: string) => {
-      const { data } = await supabase
+      const { data, error: loadError } = await supabase
         .from('profiles')
         .select('id, username, email, bio, avatar_url, walkthrough_completed_at')
         .eq('id', userId)
         .single();
+      setError(loadError ? loadError.message : null);
       setProfile(data ?? null);
     },
     [supabase],
@@ -65,6 +70,7 @@ export function AuthProvider({ initialSession, children }: AuthProviderProps) {
       loadProfile(session.user.id);
     } else {
       setProfile(null);
+      setError(null);
     }
   }, [session, loadProfile]);
 
@@ -82,7 +88,7 @@ export function AuthProvider({ initialSession, children }: AuthProviderProps) {
   }, [supabase, initialSession]);
 
   return (
-    <AuthContext.Provider value={{ session, profile, loading, walkthroughCompleted: profile?.walkthrough_completed_at != null, refresh }}>
+    <AuthContext.Provider value={{ session, profile, error, loading, walkthroughCompleted: profile?.walkthrough_completed_at != null, refresh }}>
       {children}
     </AuthContext.Provider>
   );
