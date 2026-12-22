@@ -128,7 +128,6 @@ app/src/main/java/app/roam/android/
 │   ├── ConnectivityFlow.kt          # Flow<Boolean> — online/offline
 │   ├── Env.kt
 │   ├── Logger.kt
-│   ├── AppIconManager.kt          # Theme-locked launcher icon switcher
 │   └── SwipeDirection.kt
 └── worker/
     └── TokenRefreshWorker.kt        # Periodic Supabase session refresh
