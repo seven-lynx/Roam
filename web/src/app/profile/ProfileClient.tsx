@@ -265,6 +265,12 @@ export function ProfileClient({ userId, email, profile, allCategories, allSubcat
                 >
                   View public profile ↗
                 </Link>
+                <Link
+                  href={`/u/${profile.username}/history`}
+                  className="text-xs text-muted hover:text-ink transition-colors"
+                >
+                  History
+                </Link>
                 <button
                   onClick={copyProfileLink}
                   className="text-xs text-muted hover:text-ink transition-colors"

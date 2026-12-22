@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Avatar } from '@/components/UI';
 import { CopyProfileLink } from './CopyProfileLink';
 import { FollowButton } from './FollowButton';
@@ -42,6 +43,14 @@ export function PublicProfileHeader({
           <p className="text-sm text-muted">@{profile.username}</p>
           <div className="flex items-center gap-1 mt-1">
             <CopyProfileLink username={profile.username} />
+            {isOwnProfile && (
+              <Link
+                href={`/u/${profile.username}/history`}
+                className="ml-2 text-xs text-muted hover:text-ink transition-colors"
+              >
+                History
+              </Link>
+            )}
           </div>
         </div>
         {!isOwnProfile && (
