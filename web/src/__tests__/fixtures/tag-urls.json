@@ -1,0 +1,57 @@
+[
+  {
+    "url": "https://github.com/supabase/supabase",
+    "title": "supabase/supabase",
+    "tags": ["programming", "open-source", "developer-tools"]
+  },
+  {
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API",
+    "title": "Fetch API - MDN Web Docs",
+    "tags": ["web-development", "programming"]
+  },
+  {
+    "url": "https://news.ycombinator.com/item?id=4231",
+    "title": "Show HN: A tiny database",
+    "tags": ["programming", "startups", "internet-culture"]
+  },
+  {
+    "url": "https://www.reddit.com/r/programming/comments/abc/thing/",
+    "title": "A thread",
+    "tags": ["programming", "internet-culture", "social-media"]
+  },
+  {
+    "url": "https://en.wikipedia.org/wiki/Black_hole",
+    "title": "Black hole - Wikipedia",
+    "tags": ["education"]
+  },
+  {
+    "url": "https://www.nature.com/articles/s41586-023-0001",
+    "title": "A new genome study",
+    "tags": ["biology", "genetics"]
+  },
+  {
+    "url": "https://www.nytimes.com/2026/12/22/world/story.html",
+    "title": "Some report",
+    "tags": ["journalism"]
+  },
+  {
+    "url": "https://www.allrecipes.com/recipe/123/cake",
+    "title": "Easy chocolate cake recipe",
+    "tags": ["cooking"]
+  },
+  {
+    "url": "https://huggingface.co/models",
+    "title": "Models",
+    "tags": ["artificial-intelligence", "machine-learning", "open-source"]
+  },
+  {
+    "url": "https://example.com/blog/post",
+    "title": "Getting started with machine learning",
+    "tags": ["artificial-intelligence", "machine-learning"]
+  },
+  {
+    "url": "https://example.com/nothing",
+    "title": "A page about nothing",
+    "tags": []
+  }
+]

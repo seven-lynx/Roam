@@ -32,7 +32,7 @@ This index is the entry point to the repository documentation. Start with the qu
 | [BADGE_SYSTEM_ARCHITECTURE.md](BADGE_SYSTEM_ARCHITECTURE.md) | Badge system and XP economy |
 | [GLOSSARY.md](GLOSSARY.md) | Product and scoring terminology |
 | [STORE_SUBMISSION_GUIDE.md](STORE_SUBMISSION_GUIDE.md) | Store submission guide |
-| [TAG_SYSTEM.md](TAG_SYSTEM.md) | Tag graph: tables, deployment state, pending tag-boost work |
+| [TAG_SYSTEM.md](TAG_SYSTEM.md) | Tag graph: tables, deployment state, tagging tiers, pending tag-boost work |
 | [HISTORY_INGESTION.md](HISTORY_INGESTION.md) | Per-platform browsing history routes, consent copy, store disclosures |
 | [HELP_FAQ.md](HELP_FAQ.md) | User help and FAQ: accounts, discovery, collections, profiles, platforms |
 | [user-guide.md](user-guide.md) | Human guide to running, operating, and building on Roam |
