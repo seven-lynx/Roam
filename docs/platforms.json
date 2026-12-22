@@ -1,9 +1,9 @@
 {
-  "progress": {"closed":0,"total":0},
-  "states": {"backend":"planned","web":"planned","extension":"planned","android":"planned"},
+  "progress": {"closed":1,"total":1},
+  "states": {"backend":"live","web":"live","extension":"live","android":"live"},
   "platforms": [
     { "id": "backend", "name": "backend", "state": "live" },
-    { "id": "web", "name": "web", "state": "live" },
+    { "id": "web", "name": "web", "state": "live", "override": "live" },
     { "id": "extension", "name": "extension", "state": "live" },
     { "id": "android", "name": "android", "state": "live" }
   ]

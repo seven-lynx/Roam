@@ -365,6 +365,7 @@ Run `pnpm lint` before pushing. Use TypeScript throughout.
 ## Project documents
 
 - [`docs/INDEX.md`](docs/INDEX.md) — the documentation index (start here).
+- [`docs/user-guide.md`](docs/user-guide.md) — human user guide to running, operating, and building on Roam.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system overview.
 - [`docs/ALGORITHM.md`](docs/ALGORITHM.md) — the discovery scoring model.
 - [`docs/BADGE_SYSTEM_ARCHITECTURE.md`](docs/BADGE_SYSTEM_ARCHITECTURE.md) — badge and gamification design.

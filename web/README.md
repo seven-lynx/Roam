@@ -28,6 +28,7 @@ The Next.js 16 web application for Roam. The web surface is the account-manageme
 
 ### Account hub
 - **Profile** — view and edit public profile details, manage collections and saved URLs
+- **Browsing history** (`/u/[username]/history`) — owner-only list of URLs served in the last 30 days, with search and day grouping
 - **Settings** — discovery mode, email notifications, appearance (light/dark/system), change password, data export, account deletion
 - **Password reset** — request and complete password changes via `/forgot-password` and `/auth/reset-password`
 
@@ -67,6 +68,7 @@ The Next.js 16 web application for Roam. The web surface is the account-manageme
 | `/auth/reset-password` | Client Component | No | Set new password from email link |
 | `/following` | Client Component | No | Activity feed from followed users |
 | `/u/[username]` | Server Component | No | Public user profile + activity |
+| `/u/[username]/history` | Server Component | Yes (owner only) | Owner-only browsing history from `seen_urls` with search and day grouping |
 | `/collections/[slug]` | Server Component | No | Public collection view |
 | `/collections` | Client Component | No | Browse all public collections |
 | `/leaderboard` | Client Component | No | Weekly, monthly, and all-time XP rankings |
