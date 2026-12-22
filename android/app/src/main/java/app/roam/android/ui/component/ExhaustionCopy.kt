@@ -20,15 +20,18 @@ internal fun describeWait(iso: String?, now: Instant = Instant.now()): String {
     val minutes = Duration.between(now, target).toMinutes()
     if (minutes <= 5) return "within minutes"
     if (minutes < 60) return "in about ${roundTo(minutes, 5)} minutes"
-    val hours = maxOf(1L, roundTo(minutes, 60))
+    val hours = maxOf(1L, roundTo(minutes, 60) / 60)
     return "in about $hours ${if (hours == 1L) "hour" else "hours"}"
 }
 
 /** One line for the status bar; the shipped line is kept when there is no reason. */
-internal fun exhaustionStatusLabel(exhaustion: RoamExhaustion?): String =
+internal fun exhaustionStatusLabel(
+    exhaustion: RoamExhaustion?,
+    now: Instant = Instant.now(),
+): String =
     when (exhaustion?.reason) {
         RoamExhaustion.Reason.POOL_EMPTY -> "You've seen everything"
-        RoamExhaustion.Reason.COOLDOWN -> "Feed resting ${describeWait(exhaustion?.availableLater)}"
+        RoamExhaustion.Reason.COOLDOWN -> "Feed resting ${describeWait(exhaustion.availableLater, now)}"
         RoamExhaustion.Reason.FILTERS -> "Filters hiding everything"
         null -> "You've seen everything - adjust categories in Settings"
     }
@@ -42,14 +45,17 @@ internal fun exhaustionHeadline(exhaustion: RoamExhaustion?): String =
     }
 
 /** The sentence under the headline; only the pool case sends the user to Settings. */
-internal fun exhaustionBody(exhaustion: RoamExhaustion?, now: Instant = Instant.now()): String =
+internal fun exhaustionBody(
+    exhaustion: RoamExhaustion?,
+    now: Instant = Instant.now(),
+): String =
     when (exhaustion?.reason) {
         RoamExhaustion.Reason.COOLDOWN ->
-            "Each domain rests 24 h after a visit. The first one returns ${describeWait(exhaustion?.availableLater, now)}."
+            "Each domain rests 24 h after a visit. The first one returns ${describeWait(exhaustion.availableLater, now)}."
         RoamExhaustion.Reason.FILTERS ->
-            "Nothing left matches your categories. Loosen them in Settings and the feed reopens."
+            "Nothing left matches your filters. Adjust them in Settings and the feed reopens."
         RoamExhaustion.Reason.POOL_EMPTY, null -> "Adjust your categories in Settings to find more."
     }
 
 /** Rounds to the nearest multiple of [step]; the caller has already handled 0..step. */
-private fun roundTo(value: Long, step: Long): Long = ((value + step / 2) / step) * step
+private fun roundTo(value: Long, step: Long): Long = (((value + (step / 2)) / step) * step)

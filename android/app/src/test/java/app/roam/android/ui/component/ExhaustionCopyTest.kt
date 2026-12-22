@@ -31,7 +31,7 @@ class ExhaustionCopyTest {
 
     @Test
     fun describeWaitRoundsSubHourWaitsToFiveMinutes() {
-        assertEquals("in about 25 minutes", describeWait("2026-11-09T12:04:00Z", now))
+        assertEquals("in about 25 minutes", describeWait("2026-11-09T12:24:00Z", now))
     }
 
     @Test
@@ -49,7 +49,7 @@ class ExhaustionCopyTest {
     fun cooldownExplainsTheWaitInBothStrings() {
         val exhaustion = cooldown("2026-11-09T14:20:00Z")
         assertTrue(exhaustionBody(exhaustion, now).contains("in about 2 hours"))
-        assertTrue(exhaustionStatusLabel(exhaustion).contains("in about 2 hours"))
+        assertTrue(exhaustionStatusLabel(exhaustion, now).contains("in about 2 hours"))
     }
 
     @Test
