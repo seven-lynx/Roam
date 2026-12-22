@@ -2,6 +2,8 @@ package app.roam.android.data.repository
 
 import app.roam.android.model.RoamUrl
 import app.roam.android.model.UserSettings
+import io.github.jan.supabase.exceptions.RestException
+import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
@@ -201,5 +203,44 @@ class RoamRepositoryTest {
         assertEquals("user-999", settings.userId)
         assertEquals(listOf("fr", "de"), settings.preferredLanguages)
         assertTrue(settings.skipPaywalled)
+    }
+
+    // --- Retryable failures (#181) ---------------------------------------------
+
+    private class TestRestException(status: Int) :
+        RestException("error", null, status, "message")
+
+    @Test
+    fun `5xx timeout and rate-limit statuses are retryable`() {
+        assertTrue(isRetryableHttpStatus(408))
+        assertTrue(isRetryableHttpStatus(429))
+        for (status in 500..599) {
+            assertTrue("$status should be retryable", isRetryableHttpStatus(status))
+        }
+    }
+
+    @Test
+    fun `4xx statuses are not retryable`() {
+        assertFalse(isRetryableHttpStatus(400))
+        assertFalse(isRetryableHttpStatus(401))
+        assertFalse(isRetryableHttpStatus(403))
+        assertFalse(isRetryableHttpStatus(404))
+        assertFalse(isRetryableHttpStatus(409))
+        assertFalse(isRetryableHttpStatus(422))
+    }
+
+    @Test
+    fun `a 504 RestException is retryable even when its class says Unauthorized`() {
+        // supabase-kt 3.0.2 maps every non-400/401/404 status to
+        // UnauthorizedRestException; only statusCode tells the 504 apart.
+        assertTrue(TestRestException(504).isRetryableFailure())
+        assertFalse(TestRestException(401).isRetryableFailure())
+    }
+
+    @Test
+    fun `offline errors are retryable through the cause chain`() {
+        assertTrue(IOException("offline").isRetryableFailure())
+        assertTrue(RuntimeException(IOException("offline")).isRetryableFailure())
+        assertFalse(IllegalStateException("no token").isRetryableFailure())
     }
 }

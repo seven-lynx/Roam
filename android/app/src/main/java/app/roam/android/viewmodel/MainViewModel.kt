@@ -12,6 +12,7 @@ import app.roam.android.R
 import app.roam.android.data.repository.RetryableRoamException
 import app.roam.android.data.repository.RoamRepository
 import app.roam.android.data.repository.SubmitResult
+import app.roam.android.data.repository.isRetryableFailure
 import app.roam.android.model.Badge
 import app.roam.android.model.CelebrationEvent
 import app.roam.android.model.CategoryItem
@@ -2025,15 +2026,15 @@ class MainViewModel(
             val result = runCatching { repo.rate(loaded.roamUrl.id, 1) }
             if (result.isFailure) {
                 val err = result.exceptionOrNull()
-                // Queue for retry if offline; report unexpected errors.
-                // Use isOfflineError() — Ktor's HttpRequestException wraps IOException
-                // in the cause chain and does not itself extend IOException.
-                if (err != null && isOfflineError(err)) {
+                // Queue for retry when offline or the server is unavailable; report
+                // unexpected errors. isRetryableFailure() also catches a 504 that
+                // supabase-kt labels UnauthorizedRestException.
+                if (err != null && err.isRetryableFailure()) {
                     pendingRatingsMutex.withLock {
                         pendingRatings.addLast(PendingRating(loaded.roamUrl.id, 1))
                     }
-                } else {
-                    err?.let { Sentry.captureException(it) }
+                } else if (err != null && !isSessionGone(err)) {
+                    Sentry.captureException(err)
                 }
             }
             // Thumbs up just records the rating — no navigation, user may still be reading
@@ -2060,12 +2061,12 @@ class MainViewModel(
                     val result = runCatching { repo.rate(loaded.roamUrl.id, -1) }
                     if (result.isFailure) {
                         val err = result.exceptionOrNull()
-                        if (err != null && isOfflineError(err)) {
+                        if (err != null && err.isRetryableFailure()) {
                             pendingRatingsMutex.withLock {
                                 pendingRatings.addLast(PendingRating(loaded.roamUrl.id, -1))
                             }
-                        } else {
-                            err?.let { Sentry.captureException(it) }
+                        } else if (err != null && !isSessionGone(err)) {
+                            Sentry.captureException(err)
                         }
                     }
                 }
@@ -2129,6 +2130,7 @@ class MainViewModel(
      * response body ride along as extras.
      */
     private fun reportSubmitFailure(outcome: SubmitResult.Failed) {
+        if (!shouldReportSubmitFailure(outcome.httpStatus)) return
         val status = outcome.httpStatus?.toString() ?: "none"
         Sentry.withScope { scope ->
             scope.setTag("http.status", status)
@@ -2942,9 +2944,10 @@ class MainViewModel(
                     runCatching { repo.rate(pending.urlId, pending.value) }
                         .onSuccess { flushed++ }
                         .onFailure { e ->
-                            // Re-queue only if still offline; drop other errors
-                            if (isOfflineError(e)) pendingRatings.addLast(pending)
-                            else Sentry.captureException(e)
+                            // Re-queue while offline or the server is unavailable;
+                            // drop permanent failures.
+                            if (e.isRetryableFailure()) pendingRatings.addLast(pending)
+                            else if (!isSessionGone(e)) Sentry.captureException(e)
                         }
                 }
             }
@@ -3140,6 +3143,13 @@ class MainViewModel(
         }
         return false
     }
+
+    /**
+     * True when the failure means the user must sign in again (401) or the local
+     * token never materialized, rather than a bug worth reporting to Sentry.
+     */
+    private fun isSessionGone(e: Throwable): Boolean =
+        (e is UnauthorizedRestException && e.statusCode == 401) || e is IllegalStateException
 
     // ── Social: Follow system (methods) ───────────────────────────────────
 
@@ -3455,3 +3465,12 @@ class MainViewModel(
     }
 
 }
+
+/**
+ * True when a submit-url failure deserves a Sentry warning. 400 is submit-url's
+ * input validation (not a URL, or not http/https), 422 is Safe Browsing and 429
+ * the hourly cap; each is an expected answer that the toast already carries, and
+ * reporting them turned a typo into an error group (ROAM-ANDROID-19 / #182).
+ */
+internal fun shouldReportSubmitFailure(httpStatus: Int?): Boolean =
+    httpStatus != 400 && httpStatus != 422 && httpStatus != 429

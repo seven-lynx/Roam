@@ -4,6 +4,10 @@ All notable changes to the Roam Android app.
 
 ## [Unreleased]
 
+### Fixed
+- A transient 504 from `rate` no longer arrives as an "UnauthorizedRestException" Sentry group or drops the rating. supabase-kt 3.0.2 maps every status except 400, 401 and 404 to `UnauthorizedRestException`, so the client reads the real HTTP status: a 5xx, 408 or 429 queues the rating for retry instead of reporting it, and `rate()` now waits for an access token the same way `roam()` and `submitUrl()` do (issue #181).
+- Expected submit-url rejections no longer file Sentry warnings. 400 is input validation (not a URL, or not http/https), 422 is Safe Browsing and 429 is the hourly cap; the toast already carries the server's message, so only 5xx and unknown outcomes are reported (issue #182).
+
 ## [1.7.0] - 2026-12-21
 
 ### Fixed
