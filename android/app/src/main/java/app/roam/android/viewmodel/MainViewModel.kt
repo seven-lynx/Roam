@@ -32,6 +32,7 @@ import app.roam.android.model.deserializeHistory
 import app.roam.android.model.serializeHistory
 import app.roam.android.model.AppNotification
 import app.roam.android.model.UserProfile
+import app.roam.android.data.PendingRatingStore
 import app.roam.android.data.supabase
 import app.roam.android.ui.component.CrtFx
 import app.roam.android.ui.component.HardwareFx
@@ -1505,10 +1506,9 @@ class MainViewModel(
     private val _isOnline = MutableStateFlow(true)
     val isOnline: StateFlow<Boolean> = _isOnline.asStateFlow()
 
-    /** Ratings that failed to send because the device was offline */
-    private data class PendingRating(val urlId: String, val value: Int)
+    /** Ratings that failed while offline, persisted so a killed process keeps them. */
+    private val pendingRatingStore = PendingRatingStore(prefs)
     private val pendingRatingsMutex = Mutex()
-    private val pendingRatings = ArrayDeque<PendingRating>()
 
     init {
         // Seed the SYS strip with a real reading before anything is queued.
@@ -2031,7 +2031,7 @@ class MainViewModel(
                 // supabase-kt labels UnauthorizedRestException.
                 if (err != null && err.isRetryableFailure()) {
                     pendingRatingsMutex.withLock {
-                        pendingRatings.addLast(PendingRating(loaded.roamUrl.id, 1))
+                        pendingRatingStore.enqueue(loaded.roamUrl.id, 1)
                     }
                 } else if (err != null && !isSessionGone(err)) {
                     Sentry.captureException(err)
@@ -2063,7 +2063,7 @@ class MainViewModel(
                         val err = result.exceptionOrNull()
                         if (err != null && err.isRetryableFailure()) {
                             pendingRatingsMutex.withLock {
-                                pendingRatings.addLast(PendingRating(loaded.roamUrl.id, -1))
+                                pendingRatingStore.enqueue(loaded.roamUrl.id, -1)
                             }
                         } else if (err != null && !isSessionGone(err)) {
                             Sentry.captureException(err)
@@ -2937,17 +2937,21 @@ class MainViewModel(
         viewModelScope.launch {
             var flushed = 0
             pendingRatingsMutex.withLock {
-                if (pendingRatings.isEmpty()) return@withLock
-                val snapshot = pendingRatings.toList()
-                pendingRatings.clear()
+                val snapshot = pendingRatingStore.all()
+                if (snapshot.isEmpty()) return@withLock
                 snapshot.forEach { pending ->
                     runCatching { repo.rate(pending.urlId, pending.value) }
-                        .onSuccess { flushed++ }
+                        .onSuccess {
+                            pendingRatingStore.remove(pending.id)
+                            flushed++
+                        }
                         .onFailure { e ->
-                            // Re-queue while offline or the server is unavailable;
-                            // drop permanent failures.
-                            if (e.isRetryableFailure()) pendingRatings.addLast(pending)
-                            else if (!isSessionGone(e)) Sentry.captureException(e)
+                            // Keep the entry in the store while offline or the server is unavailable;
+                            // drop permanent failures so the outbox cannot wedge behind a 4xx.
+                            if (!e.isRetryableFailure()) {
+                                pendingRatingStore.remove(pending.id)
+                                if (!isSessionGone(e)) Sentry.captureException(e)
+                            }
                         }
                 }
             }
