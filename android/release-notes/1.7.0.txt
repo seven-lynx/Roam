@@ -1,0 +1,8 @@
+What's new in 1.7.0:
+
+• Google sign-in recovery — a rejected sign-in callback no longer crashes the app. It reports the failure and returns you to the picker, a double tap while the browser is opening no longer breaks the handshake, and a callback that was already handled is ignored.
+• A steadier feed — prefetched pages tell the server which domains are already queued and record themselves as seen when they reach the screen, so the queue refills properly instead of dropping back to a network roam, and the page stops serving the same domain again.
+• Empty feed explained — when the deck runs dry the screen and status bar now say which kind of dry: the pool is empty, every domain is cooling down (and when the first returns), or your own filters are hiding what is left.
+• Interests are safer to save — the picker remembers whether you picked categories or topics, adds a Select all action, and saves in one transaction so a partial save can no longer wipe your filters.
+• Ratings and reports survive a restore — the last page's pool id is saved with its URL and title, so rating, saving to a collection, reporting a dead link and sharing keep working after a restore or a navigation; placeholder pages no longer send a blank id.
+• Quiet fixes — a failed URL submission now reports the actual status and body, native crashes symbolicate in Sentry for future builds, and the "Feed resting in about N hours" line shows the right number of hours against the current time.
