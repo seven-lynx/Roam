@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="roam-mono-title roam-mono-desc">
+  <title id="roam-mono-title">Roam monochrome mark</title>
+  <desc id="roam-mono-desc">Single-ink mechanical lynx head silhouette with tall ear-tip tufts, wide diamond cheek ruffs, inner ear cutouts, brow slit, feline slit-pupil eyes, and split muzzle plates.</desc>
+  <!-- Single-ink mechanical lynx silhouette with evenodd cutouts -->
+  <path fill="currentColor" fill-rule="evenodd" d="M 145 112 L 122 54 L 143 92 L 139 44 L 158 92 L 208 184 H 304 L 354 92 L 373 44 L 369 92 L 390 54 L 367 112 L 390 224 L 434 274 L 398 292 L 426 334 L 384 352 L 394 404 L 352 378 L 336 426 L 294 398 L 278 434 L 256 442 L 234 434 L 218 398 L 176 426 L 160 378 L 118 404 L 128 352 L 86 334 L 114 292 L 78 274 L 122 224 Z M 160 144 L 144 216 L 198 194 Z M 352 144 L 314 194 L 368 216 Z M 251 198 V 236 H 261 V 198 Z M 164 268 C 164 285 178 298 196 298 C 214 298 224 287 224 274 C 224 260 210 250 192 250 C 175 250 164 258 164 268 Z M 192 260 L 198 274 L 192 288 L 186 274 Z M 288 274 C 288 287 298 298 316 298 C 334 298 348 285 348 268 C 348 258 337 250 320 250 C 302 250 288 260 288 274 Z M 320 260 L 326 274 L 320 288 L 314 274 Z M 200 338 L 196 368 L 220 392 L 250 384 V 348 Z M 312 338 L 262 348 V 384 L 292 392 L 316 368 Z"/>
+</svg>
