@@ -21,6 +21,19 @@ export interface SendEmailResult {
   ok: boolean
   status?: number
   error?: string
+  /** Delay requested by Resend's Retry-After or ratelimit-reset header, if present. */
+  retryAfterMs?: number
+}
+
+/** Parse Resend retry hints: Retry-After (seconds or HTTP-date) or ratelimit-reset (seconds). */
+export function retryAfterMsFromHeaders(headers: Headers): number | undefined {
+  const raw = (headers.get('retry-after') ?? headers.get('ratelimit-reset') ?? '').trim()
+  if (!raw) return undefined
+  const seconds = Number(raw)
+  if (Number.isFinite(seconds)) return Math.max(0, Math.round(seconds * 1000))
+  const at = Date.parse(raw)
+  if (Number.isNaN(at)) return undefined
+  return Math.max(0, at - Date.now())
 }
 
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
@@ -54,7 +67,13 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
       } catch {
         // keep the default status-code message
       }
-      return { ok: false, status: response.status, error: message }
+      const retryAfterMs = retryAfterMsFromHeaders(response.headers)
+      return {
+        ok: false,
+        status: response.status,
+        error: message,
+        ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
+      }
     }
 
     return { ok: true, status: response.status }
