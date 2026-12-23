@@ -1,0 +1,6 @@
+What's new in 1.7.1:
+
+• One fixed launcher icon — the dark mechanical lynx is now the icon for every theme.
+
+• Rating error handling — transient rate errors (5xx/408/429) no longer get reported as auth errors or drop ratings.
+• Quieter submissions — expected submit-url rejections (400, 422, 429) no longer generate Sentry warnings.

@@ -11,6 +11,15 @@ type Entry = { version: string; date: string; items: string[] };
 
 const ANDROID_ENTRIES: Entry[] = [
   {
+    version: "1.7.1",
+    date: "2026-12-23",
+    items: [
+      "One fixed launcher icon — every theme now wears the dark mechanical lynx; the Classic/ROAM-OS icon switch is gone.",
+      "Ratings survive a bad gateway — a transient 504 from rate is queued for retry instead of being filed as an auth error and dropping the rating.",
+      "Quieter submissions — expected submit-url rejections (not a URL, Safe Browsing, hourly cap) no longer file Sentry warnings.",
+    ],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-21",
     items: [

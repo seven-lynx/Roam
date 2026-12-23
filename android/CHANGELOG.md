@@ -4,6 +4,8 @@ All notable changes to the Roam Android app.
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-23
+
 ### Changed
 - The launcher icon is now one fixed icon, the dark mechanical lynx, for every theme. The Classic/ROAM-OS activity-alias icon switch, `AppIconManager`, its callers and the ROAM-OS icon resources are removed; `MainActivity` carries the launcher intent filter and the adaptive icon is the lynx art on a `#111827` ground.
 
