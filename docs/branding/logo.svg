@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="160" viewBox="0 0 680 160" role="img" aria-labelledby="roam-logo-title roam-logo-desc">
+  <title id="roam-logo-title">Roam</title>
+  <desc id="roam-logo-desc">Roam mechanical cyborg lynx mark and horizontal wordmark lockup.</desc>
+  <g transform="translate(8, 8) scale(0.28125)">
+    <rect x="24" y="24" width="464" height="464" rx="108" fill="#07100F"/>
+    <rect x="27" y="27" width="458" height="458" rx="105" fill="none" stroke="#28444A" stroke-width="4"/>
+    <polygon points="145,118 118,56 142,92 138,44 156,90 162,58 164,118" fill="#59B3AE"/>
+    <polygon points="148,118 127,68 144,96 141,56 155,95 159,68 161,118" fill="#12222A"/>
+    <polygon points="367,118 394,56 370,92 374,44 356,90 350,58 348,118" fill="#59B3AE"/>
+    <polygon points="364,118 385,68 368,96 371,56 357,95 353,68 351,118" fill="#12222A"/>
+    <polygon points="148,112 208,184 304,184 364,112 390,224 434,274 398,292 426,334 384,352 394,404 352,378 336,426 294,398 278,434 256,442 234,434 218,398 176,426 160,378 118,404 128,352 86,334 114,292 78,274 122,224" fill="#E6DCC3"/>
+    <polygon points="154,122 210,186 302,186 358,122 380,226 414,272 384,288 404,326 368,342 376,384 342,364 328,404 294,386 274,424 256,432 238,424 218,386 184,404 170,364 136,384 144,342 108,326 128,288 98,272 132,226" fill="#243842"/>
+    <polygon points="160,142 198,194 144,218" fill="#12222A"/>
+    <polygon points="162,158 188,194 150,210" fill="#E6DCC3"/>
+    <polygon points="352,142 314,194 368,218" fill="#12222A"/>
+    <polygon points="350,158 324,194 362,210" fill="#E6DCC3"/>
+    <polygon points="210,186 240,186 234,264 196,242 174,214" fill="#36505E"/>
+    <polygon points="302,186 272,186 278,264 316,242 338,214" fill="#36505E"/>
+    <polygon points="132,262 172,286 188,334 154,352 126,314" fill="#36505E"/>
+    <polygon points="380,262 340,286 324,334 358,352 386,314" fill="#36505E"/>
+    <polygon points="242,186 270,186 278,332 256,346 234,332" fill="#4D6B7A"/>
+    <rect x="252" y="198" width="8" height="36" rx="4" fill="#59B3AE"/>
+    <polygon points="154,258 188,244 226,264 218,274 188,258 160,270" fill="#7FD0CB"/>
+    <path d="M 156 276 A 38 36 0 0 0 226 284 L 216 294 A 46 44 0 0 1 146 284 Z" fill="#59B3AE"/>
+    <polygon points="358,258 324,244 286,264 294,274 324,258 352,270" fill="#7FD0CB"/>
+    <path d="M 356 276 A 38 36 0 0 1 286 284 L 296 294 A 46 44 0 0 0 366 284 Z" fill="#59B3AE"/>
+    <ellipse cx="192" cy="276" rx="26" ry="21" transform="rotate(10 192 276)" fill="#07100F"/>
+    <ellipse cx="320" cy="276" rx="26" ry="21" transform="rotate(-10 320 276)" fill="#07100F"/>
+    <ellipse cx="192" cy="276" rx="19" ry="16" transform="rotate(10 192 276)" fill="#E0B45F"/>
+    <polygon points="192,262 197,276 192,290 187,276" fill="#07100F"/>
+    <circle cx="185" cy="270" r="3" fill="#E6DCC3"/>
+    <ellipse cx="320" cy="276" rx="19" ry="16" transform="rotate(-10 320 276)" fill="#E0B45F"/>
+    <polygon points="320,262 325,276 320,290 315,276" fill="#07100F"/>
+    <circle cx="313" cy="270" r="3" fill="#E6DCC3"/>
+    <polygon points="200,334 252,344 252,386 220,394 196,368" fill="#E6DCC3"/>
+    <polygon points="312,334 260,344 260,386 292,394 316,368" fill="#E6DCC3"/>
+    <polygon points="224,394 256,386 288,394 274,424 256,432 238,424" fill="#36505E"/>
+    <polygon points="234,330 278,330 268,354 256,362 244,354" fill="#C97B3A"/>
+    <polygon points="240,332 272,332 266,340 246,340" fill="#E0B45F"/>
+    <circle cx="158" cy="222" r="5.5" fill="#E0B45F"/>
+    <circle cx="354" cy="222" r="5.5" fill="#E0B45F"/>
+    <circle cx="222" cy="222" r="5" fill="#C9A24B"/>
+    <circle cx="290" cy="222" r="5" fill="#C9A24B"/>
+    <circle cx="176" cy="336" r="5" fill="#C9A24B"/>
+    <circle cx="336" cy="336" r="5" fill="#C9A24B"/>
+  </g>
+  <text x="176" y="92" font-family="'Space Grotesk', 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="70" font-weight="800" letter-spacing="-1.6" fill="#07100F">Ro<tspan fill="#1F6865">am</tspan></text>
+  <text x="178" y="128" font-family="'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace" font-size="13" font-weight="600" letter-spacing="1.0" fill="#2E4A4D">REDISCOVER THE WEB · ONE BUTTON · CURATED BY HUMANS</text>
+</svg>
