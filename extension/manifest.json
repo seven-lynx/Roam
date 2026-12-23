@@ -55,7 +55,7 @@
   "web_accessible_resources": [
     {
       "resources": ["callback.html"],
-      "matches": ["https://*.supabase.co/*"]
+      "matches": ["https://yrhckctwtdjowulfuaqc.supabase.co/*"]
     }
   ]
 }
