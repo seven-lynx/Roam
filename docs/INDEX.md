@@ -41,6 +41,9 @@ This index is the entry point to the repository documentation. Start with the qu
 | [user-guide.md](user-guide.md) | Human guide to running, operating, and building on Roam |
 | [SECRETS_AUDIT.md](SECRETS_AUDIT.md) | Secret inventory, rotation procedure, and scan coverage |
 | [VISUAL-RECORDING.md](VISUAL-RECORDING.md) | Automated screenshot/video capture for every web + Android screen |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | How each surface deploys to production and how to roll back |
+| [INFRASTRUCTURE.md](INFRASTRUCTURE.md) | Production services, schedules and monitoring |
+| [HOSTING_COSTS.md](HOSTING_COSTS.md) | Recurring services, cost drivers and storage projection |
 
 ## Component docs
 
