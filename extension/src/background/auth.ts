@@ -135,10 +135,44 @@ export async function exchangeCode(code: string): Promise<Response<StateData>> {
   return getState();
 }
 
-export async function saveSession(accessToken: string, refreshToken: string): Promise<Response<StateData>> {
+export interface SaveSessionSender {
+  id?: string;
+  tab?: { id?: number };
+}
+
+/**
+ * Implicit-grant handoff guard: the message must come from this extension and
+ * from the tab whose sign-in flow is still recorded by a live AUTH_FLOW marker.
+ */
+export async function saveSessionFromSender(
+  accessToken: string,
+  refreshToken: string,
+  sender: SaveSessionSender,
+  flow: AuthFlowState,
+): Promise<Response<StateData>> {
+  if (sender.id !== chrome.runtime.id || sender.tab?.id !== flow.tabId) {
+    return { ok: false, error: 'Sign-in could not be verified. Please try again.' };
+  }
+  return saveSession(accessToken, refreshToken, flow);
+}
+
+export async function saveSession(
+  accessToken: string,
+  refreshToken: string,
+  proof?: AuthFlowState,
+): Promise<Response<StateData>> {
   try {
+    // Implicit-grant tokens are only valid for the sign-in tab that is still
+    // waiting on its marker. A missing, expired or mismatched flow never reaches
+    // setSession, so an attacker-supplied callback URL cannot replace the session.
+    const stored = await chrome.storage.session.get(AUTH_FLOW_KEY);
+    const live = liveAuthFlow(stored[AUTH_FLOW_KEY]);
+    if (!proof || !live || live.tabId !== proof.tabId || live.startedAt !== proof.startedAt) {
+      return { ok: false, error: 'Sign-in could not be verified. Please try again.' };
+    }
     const { error } = await getSupabase().auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
     if (error) return { ok: false, error: error.message };
+    await chrome.storage.session.remove(AUTH_FLOW_KEY);
     return getState();
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };

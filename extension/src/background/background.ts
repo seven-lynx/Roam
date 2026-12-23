@@ -22,7 +22,8 @@ import { NOTIFY_ALARM, handleNotificationClick, pollNotifications, registerNotif
 import { followUser, unfollowUser, getFollowers, getFollowing, getActivityFeed } from './social';
 import { getMyProfile, setProfileFields, claimUsername } from './profile';
 import { changePassword } from './account';
-import { getState, signInWithOAuth, signInWithEmail, signUpWithEmail, exchangeCode, saveSession, signOut } from './auth';
+import { getState, signInWithOAuth, signInWithEmail, signUpWithEmail, exchangeCode, saveSessionFromSender, signOut } from './auth';
+import { AUTH_FLOW_KEY, liveAuthFlow } from '../lib/auth-flow';
 
 declare const __SUPABASE_URL__: string;
 
@@ -348,8 +349,8 @@ if (chrome.commands) {
 }
 
 chrome.runtime.onMessage.addListener(
-  (message: Request, _sender, sendResponse: (r: Response) => void) => {
-    dispatch(message).then(sendResponse).catch((err: Error) => {
+  (message: Request, sender, sendResponse: (r: Response) => void) => {
+    dispatch(message, sender).then(sendResponse).catch((err: Error) => {
       Sentry.captureException(err, { extra: { messageType: message.type }, tags: { context: 'background-dispatch' } });
       sendResponse({ ok: false, error: err.message });
     });
@@ -357,8 +358,8 @@ chrome.runtime.onMessage.addListener(
   }
 );
 
-async function dispatch(req: Request): Promise<Response> {
-  const result = await _dispatch(req);
+async function dispatch(req: Request, sender: chrome.runtime.MessageSender): Promise<Response> {
+  const result = await _dispatch(req, sender);
   if (!result.ok) {
     const decision = dispatchReport(req.type, result);
     if (decision.report) {
@@ -368,14 +369,32 @@ async function dispatch(req: Request): Promise<Response> {
   return result;
 }
 
-async function _dispatch(req: Request): Promise<Response> {
+/**
+ * Implicit-grant tokens arrive in callback.html's URL. Only the tab whose
+ * sign-in this extension started may hand them over, and only while its
+ * AUTH_FLOW_KEY marker is live; saveSession consumes the marker on success.
+ */
+async function saveSessionFromCallback(
+  accessToken: string,
+  refreshToken: string,
+  sender: chrome.runtime.MessageSender,
+): Promise<Response<StateData>> {
+  const stored = await chrome.storage.session.get(AUTH_FLOW_KEY);
+  const flow = liveAuthFlow(stored[AUTH_FLOW_KEY]);
+  if (!flow) {
+    return { ok: false, error: 'Sign-in could not be verified. Please try again.' };
+  }
+  return saveSessionFromSender(accessToken, refreshToken, sender, flow);
+}
+
+async function _dispatch(req: Request, sender: chrome.runtime.MessageSender): Promise<Response> {
   switch (req.type) {
     case 'GET_STATE':             return getState();
     case 'SIGN_IN_GOOGLE':        return signInWithOAuth('google');
     case 'SIGN_IN_EMAIL':         return signInWithEmail(req.email, req.password);
     case 'SIGN_UP_EMAIL':         return signUpWithEmail(req.email, req.password);
     case 'EXCHANGE_CODE':         return exchangeCode(req.code);
-    case 'SAVE_SESSION':          return saveSession(req.accessToken, req.refreshToken);
+    case 'SAVE_SESSION':          return saveSessionFromCallback(req.accessToken, req.refreshToken, sender);
     case 'SIGN_OUT':              return signOut();
     case 'GET_CATEGORIES':        return getCategories();
     case 'GET_USER_INTERESTS':    return getUserInterests();

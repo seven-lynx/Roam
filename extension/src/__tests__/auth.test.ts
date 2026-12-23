@@ -64,9 +64,9 @@ function session(user: { email?: string; id?: string; provider?: string }, expir
 }
 
 async function seedMarker(overrides: Partial<{ tabId: number; windowId: number; startedAt: number }> = {}) {
-  await chrome.storage.session.set({
-    [AUTH_FLOW_KEY]: { tabId: 11, windowId: 22, startedAt: Date.now(), ...overrides },
-  });
+  const flow = { tabId: 11, windowId: 22, startedAt: Date.now(), ...overrides };
+  await chrome.storage.session.set({ [AUTH_FLOW_KEY]: flow });
+  return flow;
 }
 
 beforeEach(() => {
@@ -242,9 +242,10 @@ describe('session handoff from callback.ts', () => {
   });
 
   it('reports a failed setSession', async () => {
+    const flow = await seedMarker();
     auth.setSession.mockRejectedValue(new Error('Network request failed'));
 
-    expect(await saveSession('access', 'refresh')).toEqual({ ok: false, error: 'Network request failed' });
+    expect(await saveSession('access', 'refresh', flow)).toEqual({ ok: false, error: 'Network request failed' });
   });
 
   it('wipes the stored session on sign-out', async () => {
