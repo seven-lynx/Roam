@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { CollectionItemsHeader, CollectionItemsList, CollectionItemsEmpty } from './CollectionItemsClient';
+import { CollectionAddUrl } from './CollectionAddUrl';
 import type { CollectionData, CollectionItem } from './types';
 
 export const revalidate = 60;
@@ -39,6 +40,9 @@ export default async function CollectionPage({ params }: Props) {
 
   if (!collection) notFound();
 
+  const { data: { user } } = await supabase.auth.getUser();
+  const isOwner = user?.id === collection.user_id;
+
   const { data: items } = await supabase
     .from('collection_items')
     .select('id, added_at, urls(id, title, original_url, description, og_image_url, upvotes, downvotes)')
@@ -65,6 +69,8 @@ export default async function CollectionPage({ params }: Props) {
       <div className="max-w-2xl mx-auto px-6 py-12 flex flex-col gap-10">
 
         <CollectionItemsHeader name={typedCollection.name} itemCount={itemCount} owner={owner} />
+
+        {isOwner && <CollectionAddUrl collectionId={typedCollection.id} />}
 
         {items && items.length > 0 ? (
           <CollectionItemsList items={typedItems} />

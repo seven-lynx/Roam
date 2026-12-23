@@ -7,7 +7,7 @@
 
 import * as esbuild from 'esbuild';
 import { sentryEsbuildPlugin } from '@sentry/esbuild-plugin';
-import { copyFileSync, mkdirSync, readFileSync, createWriteStream, readdirSync, rmSync } from 'fs';
+import { copyFileSync, mkdirSync, readFileSync, createWriteStream, readdirSync, rmSync, writeFileSync } from 'fs';
 import { resolve, dirname, relative } from 'path';
 import { fileURLToPath } from 'url';
 import archiver from 'archiver';
@@ -99,7 +99,8 @@ function createZip() {
     // (issue #163). Excluding them here instead of leaning on the upload plugin's
     // `filesToDeleteAfterUpload` also covers a build with no SENTRY_AUTH_TOKEN,
     // where that deletion never runs.
-    const files = readdirSync(outdir).filter(f => !f.endsWith('.zip') && !f.endsWith('.map'));
+    // meta.json feeds analyze-bundle.mjs and is not part of the store package.
+    const files = readdirSync(outdir).filter(f => !f.endsWith('.zip') && !f.endsWith('.map') && f !== 'meta.json');
     for (const file of files) {
       const filePath = resolve(outdir, file);
       archive.file(filePath, { name: file });
@@ -197,13 +198,17 @@ if (watch) {
     );
   }
 
-  await esbuild.build({
+  const result = await esbuild.build({
     ...sharedConfig,
     plugins: buildPlugins,
     entryPoints,
     outdir,
     format: 'iife',
+    metafile: true,
   });
+  if (result.metafile) {
+    writeFileSync(resolve(outdir, 'meta.json'), JSON.stringify(result.metafile));
+  }
   copyStatics();
   try {
     await createZip();

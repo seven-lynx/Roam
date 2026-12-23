@@ -70,10 +70,23 @@ Note: Source maps (`background.js.map`, `popup.js.map`, `callback.js.map`) are i
 ## Build Script Overview
 
 - `build.mjs` — esbuild orchestration script (bundles TypeScript, copies statics, creates zip)
+- `analyze-bundle.mjs` - reads the esbuild metafile (`dist/meta.json`, written by `build.mjs`) and prints per-bundle sizes plus the largest inputs
 - `src/background/background.ts` — service worker (auth, routing, queue management)
 - `src/popup/popup.ts` — popup UI logic
 - `src/callback/callback.ts` — OAuth PKCE callback handler
 - `src/lib/` — shared utilities (Supabase client, message types, queue)
+
+## Bundle Size Analysis
+
+Every production build writes `meta.json` next to the bundles (it is not included in the zip). Summarize it with:
+
+```bash
+pnpm run analyze            # Chrome build: dist/meta.json
+pnpm run analyze -- --firefox
+pnpm run analyze -- --json
+```
+
+The report lists each shipped bundle's size (and gzip size when the bundle is present), its share of the total, and the five largest contributing inputs.
 
 ## Third-Party Libraries
 
