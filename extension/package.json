@@ -2,6 +2,7 @@
   "name": "roam-extension",
   "version": "0.6.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "build": "node build.mjs",
     "dev": "node build.mjs --watch",
