@@ -22,7 +22,7 @@ import { NOTIFY_ALARM, handleNotificationClick, pollNotifications, registerNotif
 import { followUser, unfollowUser, getFollowers, getFollowing, getActivityFeed } from './social';
 import { getMyProfile, setProfileFields, claimUsername } from './profile';
 import { changePassword } from './account';
-import { getState, signInWithOAuth, signInWithEmail, signUpWithEmail, exchangeCode, saveSession, signOut } from './auth';
+import { getState, signInWithOAuth, signInWithEmail, signUpWithEmail, exchangeCode, saveSessionFromSender, signOut } from './auth';
 import { AUTH_FLOW_KEY, liveAuthFlow } from '../lib/auth-flow';
 
 declare const __SUPABASE_URL__: string;
@@ -379,16 +379,12 @@ async function saveSessionFromCallback(
   refreshToken: string,
   sender: chrome.runtime.MessageSender,
 ): Promise<Response<StateData>> {
-  const tabId = sender.tab?.id;
-  if (sender.id !== chrome.runtime.id || typeof tabId !== 'number') {
-    return { ok: false, error: 'Sign-in could not be verified. Please try again.' };
-  }
   const stored = await chrome.storage.session.get(AUTH_FLOW_KEY);
   const flow = liveAuthFlow(stored[AUTH_FLOW_KEY]);
-  if (!flow || flow.tabId !== tabId) {
+  if (!flow) {
     return { ok: false, error: 'Sign-in could not be verified. Please try again.' };
   }
-  return saveSession(accessToken, refreshToken, flow);
+  return saveSessionFromSender(accessToken, refreshToken, sender, flow);
 }
 
 async function _dispatch(req: Request, sender: chrome.runtime.MessageSender): Promise<Response> {

@@ -135,6 +135,27 @@ export async function exchangeCode(code: string): Promise<Response<StateData>> {
   return getState();
 }
 
+export interface SaveSessionSender {
+  id?: string;
+  tab?: { id?: number };
+}
+
+/**
+ * Implicit-grant handoff guard: the message must come from this extension and
+ * from the tab whose sign-in flow is still recorded by a live AUTH_FLOW marker.
+ */
+export async function saveSessionFromSender(
+  accessToken: string,
+  refreshToken: string,
+  sender: SaveSessionSender,
+  flow: AuthFlowState,
+): Promise<Response<StateData>> {
+  if (sender.id !== chrome.runtime.id || sender.tab?.id !== flow.tabId) {
+    return { ok: false, error: 'Sign-in could not be verified. Please try again.' };
+  }
+  return saveSession(accessToken, refreshToken, flow);
+}
+
 export async function saveSession(
   accessToken: string,
   refreshToken: string,
