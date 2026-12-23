@@ -10,12 +10,13 @@
 //   2. Resolves user_id → email via auth.admin.listUsers()
 //   3. Renders Markdown or HTML + plain-text fallback
 //   4. Injects the per-recipient unsubscribe link
-//   5. Sends via Resend API in batches of 50
+//   5. Sends via Resend API, paced below its 10/s limit with 429/5xx retries
 //   6. Logs to email_log table
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { initSentry } from '../_shared/sentry.ts'
 import { sendEmail } from '../_shared/resend.ts'
+import { createRateGate, sendWithRetry } from '../_shared/resend-throttle.ts'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CORS — admin-only endpoint, restrict to our web app
@@ -35,6 +36,15 @@ function json(body: unknown, status = 200) {
 
 // Sentry reporting — silently disabled if SENTRY_DSN is not set
 const report = initSentry('send-bulk-email')
+
+// Resend's current limit is 10 requests per second (ratelimit-policy: 10;w=1).
+// Pace below it; retries go through the same gate.
+const RESEND_RATE_PER_SECOND = (() => {
+  const raw = Number(Deno.env.get('BULK_EMAIL_RATE_PER_SECOND') ?? '8')
+  if (!Number.isFinite(raw) || raw <= 0) return 8
+  return Math.min(raw, 10)
+})()
+const MAX_SEND_ATTEMPTS = 4
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Simple Markdown → HTML renderer
@@ -247,58 +257,58 @@ Deno.serve(async (req: Request) => {
   const webDomain = 'roamtheweb.app'
   const htmlBody = hasHtml ? bodyHtml as string : markdownToHtml(bodyMarkdown as string)
 
-  // ── Step 4: Send via Resend in batches of 50 ──────────────────────────────
-  const BATCH_SIZE = 50
+  // ── Step 4: Send via Resend, paced and retried ───────────────────────────
+  const pace = createRateGate({ maxPerSecond: RESEND_RATE_PER_SECOND })
   let successCount = 0
   let failCount = 0
 
-  for (let i = 0; i < recipients.length; i += BATCH_SIZE) {
-    const batch = recipients.slice(i, i + BATCH_SIZE)
+  const results = await Promise.all(recipients.map(async (recip) => {
+    const unsubscribeLink = recip.unsubscribeToken
+      ? `https://${webDomain}/api/unsubscribe?token=${encodeURIComponent(recip.unsubscribeToken)}`
+      : `https://${webDomain}/settings`
 
-    const promises = batch.map(async (recip) => {
-      const unsubscribeLink = recip.unsubscribeToken
-        ? `https://${webDomain}/api/unsubscribe?token=${encodeURIComponent(recip.unsubscribeToken)}`
-        : `https://${webDomain}/settings`
-
-      let finalHtml: string
-      if (hasHtml) {
-        if (htmlBody.includes(UNSUBSCRIBE_TOKEN)) {
-          finalHtml = htmlBody.split(UNSUBSCRIBE_TOKEN).join(unsubscribeLink)
-        } else {
-          finalHtml = htmlBody + htmlFooter(unsubscribeLink, webDomain)
-        }
+    let finalHtml: string
+    if (hasHtml) {
+      if (htmlBody.includes(UNSUBSCRIBE_TOKEN)) {
+        finalHtml = htmlBody.split(UNSUBSCRIBE_TOKEN).join(unsubscribeLink)
       } else {
-        const footer = `\n\n---\n\nYou received this email because you enabled notifications in your [Roam settings](https://${webDomain}/settings).\n\n[Unsubscribe](${unsubscribeLink})`
-        finalHtml = markdownToHtml(bodyMarkdown as string) + markdownToHtml(footer)
+        finalHtml = htmlBody + htmlFooter(unsubscribeLink, webDomain)
       }
-      const finalText = stripHtml(finalHtml)
+    } else {
+      const footer = `\n\n---\n\nYou received this email because you enabled notifications in your [Roam settings](https://${webDomain}/settings).\n\n[Unsubscribe](${unsubscribeLink})`
+      finalHtml = markdownToHtml(bodyMarkdown as string) + markdownToHtml(footer)
+    }
+    const finalText = stripHtml(finalHtml)
 
-      const sendResult = await sendEmail({
+    const { result: sendResult, attempts } = await sendWithRetry(
+      () => sendEmail({
         to: recip.email,
         subject: subject,
         html: finalHtml,
         text: finalText,
+      }),
+      pace,
+      { maxAttempts: MAX_SEND_ATTEMPTS },
+    )
+
+    if (!sendResult.ok) {
+      const sendError = sendResult.error ?? 'Unknown error'
+      console.error(`[send-bulk-email] Failed to send to ${recip.email} after ${attempts} attempt(s):`, sendError)
+      report(`Resend API error for ${recip.email}: ${sendError}`, 'warning', {
+        email: recip.email,
+        resendStatus: sendResult.status,
+        attempts,
+        operation: 'resend-send',
       })
-
-      if (!sendResult.ok) {
-        const sendError = sendResult.error ?? 'Unknown error'
-        console.error(`[send-bulk-email] Failed to send to ${recip.email}:`, sendError)
-        report(`Resend API error for ${recip.email}: ${sendError}`, 'warning', {
-          email: recip.email,
-          resendStatus: sendResult.status,
-          operation: 'resend-send',
-        })
-        return { success: false, userId: recip.userId, email: recip.email, error: sendError }
-      }
-
-      return { success: true, userId: recip.userId, email: recip.email }
-    })
-
-    const results = await Promise.all(promises)
-    for (const r of results) {
-      if (r.success) successCount++
-      else failCount++
+      return { success: false, userId: recip.userId, email: recip.email, error: sendError, attempts }
     }
+
+    return { success: true, userId: recip.userId, email: recip.email, attempts }
+  }))
+
+  for (const r of results) {
+    if (r.success) successCount++
+    else failCount++
   }
 
   // ── Step 5: Log to email_log ──────────────────────────────────────────────
