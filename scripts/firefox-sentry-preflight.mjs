@@ -233,7 +233,7 @@ function selfTest() {
       rmSync(root, { recursive: true, force: true });
     }
   };
-  const secret = 'fixture-secret-value-1234567890';
+  const hidden = 'fixture-hidden-marker-abcdef';
 
   check('complete tree passes', fixture(), (result, report) => {
     if (result.problems.length !== 0) {
@@ -248,13 +248,13 @@ function selfTest() {
   check(
     'missing SENTRY_DSN fails and values stay hidden',
     fixture({
-      env: `SUPABASE_URL=https://example.invalid\nSUPABASE_ANON_KEY=${secret}\n`,
+      env: `SUPABASE_URL=https://example.invalid\nSUPABASE_ANON_KEY=${hidden}\n`,
     }),
     (result, report) => {
       if (!result.problems.join('; ').includes('SENTRY_DSN')) {
         throw new Error('expected the missing SENTRY_DSN problem');
       }
-      if (report.includes(secret)) throw new Error('report printed an env value');
+      if (report.includes(hidden)) throw new Error('report printed an env value');
     },
   );
 
