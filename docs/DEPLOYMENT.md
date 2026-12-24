@@ -1,7 +1,7 @@
 # Deployment Guide
 
 **Status:** current
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-24
 
 How each Roam surface reaches production, and how to undo a bad deploy.
 Commit-message tags such as `[deploy]`, `[ship]`, `[prod]` and `[release]` are
@@ -31,8 +31,10 @@ CI (`.github/workflows/ci.yml`) must be green on the merge commit:
 - **Supabase:** every Edge Function type-checked in isolation, Deno tests,
   migration replay, and the real-JWT RLS suite.
 - **Android:** Kotlin lint and compile when the Firebase config is available.
-- **Repository gates:** `scripts/check-rules.mjs` (`rules-check.yml`) and
-  `scripts/badges.mjs --check` (`badges.yml`).
+- **Repository gates:** `scripts/check-rules.mjs` (`rules-check.yml`, including
+  R19 over `docs/DEPENDENCY_LICENSES.md`), `scripts/badges.mjs --check`
+  (`badges.yml`) and `scripts/check-licenses.mjs --check` (dependency license
+  inventory freshness and policy).
 
 The local equivalents are listed in `CONTRIBUTING.md`.
 
