@@ -238,8 +238,8 @@ dist/
 ```bash
 cd extension
 
-# Build for Firefox — swaps in manifest.firefox.json, stubs Sentry out,
-# and emits dist-firefox/roam-extension-firefox.zip (the upload artifact)
+# Build for Firefox — swaps in manifest.firefox.json and emits
+# dist-firefox/roam-extension-firefox.zip (the upload artifact)
 pnpm build -- --firefox
 ```
 

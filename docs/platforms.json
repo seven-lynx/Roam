@@ -1,9 +1,9 @@
 {
-  "progress": {"closed":2,"total":2},
+  "progress": {"closed":5,"total":5},
   "platforms": [
     { "id": "backend", "name": "backend", "state": "live" },
     { "id": "web", "name": "web", "state": "live", "override": "live" },
     { "id": "extension", "name": "extension", "state": "building" },
-    { "id": "android", "name": "android", "state": "live" }
+    { "id": "android", "name": "android", "state": "building" }
   ]
 }

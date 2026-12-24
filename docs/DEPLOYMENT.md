@@ -130,7 +130,10 @@ supabase functions deploy <name> --project-ref yrhckctwtdjowulfuaqc
    (or the process environment). Sentry source-map upload only runs when
    `SENTRY_DSN` and `SENTRY_AUTH_TOKEN` are present and `--no-upload` is not
    passed; Firefox builds never upload. Use `--no-upload` for a local
-   verification build.
+   verification build. For the Firefox Sentry transport check (Q1), run
+   `node scripts/firefox-sentry-preflight.mjs` from the repo root; it builds with
+   `--firefox --no-upload`, checks the artifact and prints the about:debugging
+   walkthrough.
 3. Upload the zip through the Chrome Web Store developer dashboard and AMO
    following Parts 1 and 2 of `docs/STORE_SUBMISSION_GUIDE.md`.
 
