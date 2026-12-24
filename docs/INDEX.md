@@ -19,7 +19,7 @@ This index is the entry point to the repository documentation. Start with the qu
 - [VISUAL-RECORDING.md](VISUAL-RECORDING.md) — automated screenshot + video capture.
 - [DOCS.md](DOCS.md) — documentation conventions and contribution guidelines.
 
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-24
 
 ## Reference docs
 
@@ -44,6 +44,7 @@ This index is the entry point to the repository documentation. Start with the qu
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How each surface deploys to production and how to roll back |
 | [INFRASTRUCTURE.md](INFRASTRUCTURE.md) | Production services, schedules and monitoring |
 | [HOSTING_COSTS.md](HOSTING_COSTS.md) | Recurring services, cost drivers and storage projection |
+| [DEPENDENCY_LICENSES.md](DEPENDENCY_LICENSES.md) | Generated workspace dependency license inventory and policy |
 
 ## Component docs
 
