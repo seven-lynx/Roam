@@ -4,6 +4,6 @@
     { "id": "backend", "name": "backend", "state": "live" },
     { "id": "web", "name": "web", "state": "live", "override": "live" },
     { "id": "extension", "name": "extension", "state": "building" },
-    { "id": "android", "name": "android", "state": "building" }
+    { "id": "android", "name": "android", "state": "live", "override": "live" }
   ]
 }
