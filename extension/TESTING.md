@@ -450,7 +450,8 @@ Use this checklist to verify all features work together:
 
 Once the Chrome flows pass, run the Firefox suite: [TESTING-FIREFOX.md](TESTING-FIREFOX.md).
 It covers the Firefox build and install paths, the Firefox-only behaviours (event page
-lifecycle, OAuth path selection, HEAD reachability, no keyboard command, stubbed Sentry),
+lifecycle, OAuth path selection, HEAD reachability, no keyboard command, consent-gated
+error reporting),
 the flow-by-flow expectations, and the sign-off checklist.
 
 Additional cross-browser stress passes worth doing on both builds:

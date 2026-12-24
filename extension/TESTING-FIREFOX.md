@@ -1,6 +1,6 @@
 # Testing the Roam Extension in Firefox
 
-**Last Updated:** 2026-11-08
+**Last Updated:** 2026-12-24
 
 Firefox-specific manual QA for the Roam extension. The shared UI flows live in
 [TESTING.md](TESTING.md); this file covers the Firefox build, the Firefox-only behaviours
@@ -36,9 +36,9 @@ Minimum Firefox: **140 desktop**, **142 Android** (`manifest.firefox.json:10,16`
   ```
 
   `build.mjs:38-43` exits with `[roam] ERROR: SUPABASE_URL and SUPABASE_ANON_KEY must be
-  set in the root .env` if either is missing. `SENTRY_DSN` / `SENTRY_AUTH_TOKEN` are
-  irrelevant for this build — source-map upload is skipped for Firefox
-  (`build.mjs:177-191`).
+  set in the root .env` if either is missing. `SENTRY_DSN` is also read from the root
+  `.env` at build time: an empty value makes the Sentry facade a no-op, so the Q1 check
+  needs it set. `SENTRY_AUTH_TOKEN` is not needed for a local `--no-upload` build.
 
 ---
 
@@ -51,12 +51,20 @@ pnpm -C extension build -- --firefox
 
 Output: `extension/dist-firefox/` plus `roam-extension-firefox.zip`. The flag must come
 after the script name (`-- --firefox` is what CI runs at `ci.yml:392`). Watch mode:
-`pnpm -C extension dev -- --firefox` (the Sentry stub plugin is applied there too,
-`build.mjs:156`).
+`pnpm -C extension dev -- --firefox` uses the same Firefox outdir and manifest.
 
 **Never hand-edit `dist/` or `dist-firefox/`** — rebuild instead.
 
 ### 2.1 Verify the artifact before loading it
+
+Run the preflight from the repository root first; it rebuilds the Firefox artifact with
+`--no-upload`, checks the points below and prints the Q1 walkthrough:
+
+```powershell
+node scripts/firefox-sentry-preflight.mjs
+```
+
+Manual equivalent:
 
 ```powershell
 # 1. Expected file list
@@ -65,25 +73,26 @@ Get-ChildItem extension\dist-firefox | Select-Object Name, Length
 # 2. The Firefox manifest was swapped in (not the Chrome one)
 Get-Content extension\dist-firefox\manifest.json | Select-String 'scripts|commands|gecko|service_worker'
 
-# 3. The Sentry SDK is gone — expect 0 hits for the SDK internals
-Select-String -Path extension\dist-firefox\*.js -Pattern 'rrweb|@sentry'
+# 3. No stub markers from the removed no-op Sentry build
+Select-String -Path extension\dist-firefox\*.js -Pattern 'sentry-cdn|showReportDialog|rrweb'
 
 # 4. Supabase baked in (expect hits)
 Select-String -Path extension\dist-firefox\*.js -Pattern 'supabase\.co' | Select-Object -First 3
 ```
 
 Pass criteria: `manifest.json` contains `"scripts": ["background.js"]` and
-`browser_specific_settings.gecko.id`, and contains **no** `"commands"` and no
-`"service_worker"`. Files expected (verified against a real build):
-`background.js` (≈255 KB), `popup.js`, `callback.js`, each with a `.map`,
-`popup.html`, `popup.css`, `callback.html`, `icon-16/32/48/128.png`, and
-`roam-extension-firefox.zip` (≈490 KB). Source maps stay in the Firefox package by design
-([README.md](README.md)).
+`browser_specific_settings.gecko.id` (`roam@roamtheweb.app`), declares
+`technicalAndInteraction` under `data_collection_permissions.optional` and not under
+`required`, and contains **no** `"commands"` and no `"service_worker"`. Files expected
+(verified against a real build): `background.js`, `popup.js`, `callback.js`, each with a
+local `.map` for debugging, `popup.html`, `popup.css`, `callback.html`,
+`icon-16/32/48/128.png`, and `roam-extension-firefox.zip`. Maps stay on disk but are not
+in the zip (`createZip()` excludes `*.map`, issue #163).
 
-Check 3 will still find the DSN **string** in `background.js`: `env.ts:12` reads
-`__SENTRY_DSN__` during startup validation, so the constant is baked in even though no SDK
-code ships. What must be absent is the SDK itself — `rrweb`, `@sentry/*`, and the
-`Sentry.init` call site. Behaviourally nothing is transmitted (X5).
+The un-stubbed Firefox bundle carries the real Sentry SDK behind the consent grant
+(`src/lib/sentry.ts`). Its bundle markers `sentry-cdn`, `showReportDialog` and `rrweb`
+must be absent; the DSN is baked in at build time and reporting starts only after the
+permission grant.
 
 ---
 
@@ -302,11 +311,24 @@ works" is testable on Firefox today.
 `Ctrl+Shift+R` must do nothing, and the extension must load with no error (the
 `if (chrome.commands?.onCommand)` guard in `background.ts` is what keeps it loadable).
 
-### X5 — Sentry is really off
+### X5 — Sentry off without the grant, one event with it (Q1)
 
-Network panel: no requests to `*.ingest.sentry.io`. Deliberately break something (e.g. vote
-with the panel set to offline) and confirm the only output is console noise — nothing is
-reported anywhere.
+Run `node scripts/firefox-sentry-preflight.mjs` from the repo root first; it rebuilds
+`extension/dist-firefox/` and prints the exact install, probe and Sentry filter.
+
+1. Revoke the optional `technicalAndInteraction` permission in `about:addons`, or turn the
+   popup's **Send error reports** toggle off. Force an error from the background console,
+   or cast a vote with the Network panel set to offline. The Network panel must show zero
+   requests to `*.ingest.sentry.io`.
+2. Grant it from the popup (**Save choice** on the first-run card, or **Privacy > Send
+   error reports**), run the probe
+   `setTimeout(() => { throw new Error('roam-q1-probe'); }, 0);` in the background event
+   page console, and confirm one event in Sentry project `roam-extension` (org `7-lynx`)
+   tagged `dist:firefox` and carrying `roam-q1-probe`. Paste the event id or URL into the
+   E6 owner step's session log.
+3. If no event arrives, read the background Network tab before touching code: a
+   CORS/transport failure means adding `https://*.ingest.sentry.io/*` to
+   `host_permissions` with the E.4 permissions-table row and a test, with owner sign-off.
 
 ### X6 — `session` vs `local` precedence
 
@@ -348,7 +370,7 @@ edits.
 **Build & install**
 
 - [ ] `pnpm -C extension build -- --firefox` exits 0 and writes `dist-firefox/`
-- [ ] Artifact checks in §2.1 pass (Firefox manifest, Sentry SDK absent, no `commands`)
+- [ ] Artifact checks in §2.1 pass (Firefox manifest, no stub markers, no `commands`)
 - [ ] Loads as a temporary add-on with no manifest error
 - [ ] Add-on ID shows `roam@roamtheweb.app`
 - [ ] **Reload** picks up a rebuild
@@ -380,6 +402,7 @@ edits.
 **Firefox-specific**
 
 - [ ] X1 … X8 all recorded, not just "looked fine"
+- [ ] X5 passes: zero requests without the grant, one `dist:firefox` event with it
 
 **Production parity**
 

@@ -78,6 +78,7 @@ scripts/*
 !scripts/sentry-reconcile.mjs
 !scripts/.rules-allowlist
 !scripts/badges.mjs
+!scripts/firefox-sentry-preflight.mjs
 # Backend tooling under supabase/scripts is tracked (unlike the local-only
 # root scripts/ directory used for offline seeders).
 !supabase/scripts/
