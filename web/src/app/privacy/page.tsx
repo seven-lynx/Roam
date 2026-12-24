@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Roam Privacy Policy — how we collect, use, and protect your data.",
 };
 
-const EFFECTIVE = "23 April 2026";
+const EFFECTIVE = "23 December 2026";
 const CONTACT = "legal@roamtheweb.app";
 
 export default function PrivacyPage() {
@@ -52,6 +52,20 @@ export default function PrivacyPage() {
           including IP addresses, browser type, and request timestamps. We do not have
           direct access to this data beyond what those providers expose.
         </p>
+        <h3>Error reporting</h3>
+        <p>
+          We use Sentry (Functional Software, Inc.) to catch crashes and errors. A report
+          can include the error type and message, the stack trace, the app or site
+          version, the browser or device type, and the page or request that failed. On
+          the website, sampled performance traces and a masked session replay ride
+          along: page text, form inputs and media are masked in the replay.
+        </p>
+        <p>
+          The browser extension sends error reports only after you answer its
+          &ldquo;Send error reports&rdquo; prompt, and it strips URLs and account data
+          before sending. The website and the Android app report errors and crashes
+          without a separate toggle.
+        </p>
 
         <h2>3. How we use your data</h2>
         <ul>
@@ -70,6 +84,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Supabase Inc.</strong> — database, authentication, and serverless functions (USA).</li>
           <li><strong>Vercel Inc.</strong> — web hosting (USA).</li>
+          <li><strong>Sentry (Functional Software, Inc.)</strong> — crash and error reporting, sampled performance traces and session replays (USA).</li>
           <li><strong>Google LLC</strong> — optional &ldquo;Sign in with Google&rdquo; OAuth; Safe Browsing API for URL vetting.</li>
         </ul>
 
