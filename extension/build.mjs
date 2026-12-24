@@ -182,17 +182,24 @@ if (watch) {
   }
 
   const buildPlugins = [];
-  if (canUploadMaps && !firefox) {
+  const outName = firefox ? 'dist-firefox' : 'dist';
+  if (canUploadMaps) {
     buildPlugins.push(
       sentryEsbuildPlugin({
         authToken: sentryAuthToken,
         org: sentryOrg,
         project: sentryProject,
-        release: { name: sentryRelease, setCommits: { auto: true } },
+        // Chrome and Firefox ship different bundles under one version, so the
+        // dist tag keeps their source maps apart in Sentry (D8).
+        release: {
+          name: sentryRelease,
+          dist: firefox ? 'firefox' : 'chrome',
+          setCommits: { auto: true },
+        },
         telemetry: false,
         sourcemaps: {
-          assets: ['./dist/*.js', './dist/*.js.map'],
-          filesToDeleteAfterUpload: ['./dist/*.js.map'],
+          assets: [`./${outName}/*.js`, `./${outName}/*.js.map`],
+          filesToDeleteAfterUpload: [`./${outName}/*.js.map`],
         },
       }),
     );
