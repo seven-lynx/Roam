@@ -193,4 +193,40 @@ describe('scrubEvent', () => {
 
     expect(scrubEvent(event).message).toBe('GET_ROAM returned no rows')
   })
+
+  it('redacts a URL a breadcrumb carries in its message', async () => {
+    const { scrubEvent } = await load()
+
+    const event = structuredClone(EVENT)
+    event.breadcrumbs = [{ category: 'navigation', message: 'GET_ROAM https://example.com/private' }]
+
+    expect(scrubEvent(event).breadcrumbs?.[0].message).toBe('GET_ROAM [url]')
+  })
+
+  it('redacts URLs nested inside an extra value, keeping the non-text parts', async () => {
+    const { scrubEvent } = await load()
+
+    const event = structuredClone(EVENT)
+    event.extra = { details: { note: 'https://example.com/private', attempts: 2 } }
+
+    expect(scrubEvent(event).extra).toEqual({ details: { note: '[url]', attempts: 2 } })
+  })
+
+  it('drops a URL-keyed field one level down in extra', async () => {
+    const { scrubEvent } = await load()
+
+    const event = structuredClone(EVENT)
+    event.extra = { response: { url: 'https://example.com/private', status: 403 } }
+
+    expect(scrubEvent(event).extra).toEqual({ response: { status: 403 } })
+  })
+
+  it('redacts a URL that reached a tag value', async () => {
+    const { scrubEvent } = await load()
+
+    const event = structuredClone(EVENT)
+    event.tags = { context: 'command-roam', request: 'https://example.com/private' }
+
+    expect(scrubEvent(event).tags).toEqual({ context: 'command-roam', request: '[url]' })
+  })
 })
