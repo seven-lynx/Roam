@@ -195,7 +195,11 @@ jobs:
 
       - name: Build extension
         working-directory: ./extension
-        run: pnpm build
+        # This job runs on pull_request, where a same-repo PR can read repository
+        # secrets. --no-upload keeps the test build from publishing source maps
+        # to the Sentry release (check-rules R20); the store build in
+        # build-extension is the only one that uploads.
+        run: pnpm build -- --no-upload
         env:
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://ci-build-placeholder.supabase.co' }}
           SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'ci-build-placeholder-anon-key-for-bundling-only' }}
@@ -468,12 +472,18 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN_EXTENSION }}
 
       - name: Build Firefox extension
+        # The Sentry auth token below is attached only when this step cannot run
+        # on a pull_request (check-rules R20). Same-repo PRs can read repository
+        # secrets, so the job-level guard alone is not enough; fork PRs get no
+        # secret at all. Main pushes and tag builds still upload.
+        if: github.event_name != 'pull_request'
         working-directory: ./extension
         run: pnpm build -- --firefox
         env:
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://ci-build-placeholder.supabase.co' }}
           SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'ci-build-placeholder-anon-key-for-bundling-only' }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN_EXTENSION }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4

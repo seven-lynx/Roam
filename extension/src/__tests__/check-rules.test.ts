@@ -14,6 +14,10 @@ import { tmpdir } from 'node:os';
 
 const SCRIPT_PATH = join(__dirname, '..', '..', '..', 'scripts', 'check-rules.mjs');
 
+// Built by concatenation so the `${{ ... }}` sequence survives TypeScript's
+// template-literal parser unchanged.
+const TOKEN_REF = '$' + '{{ secrets.SENTRY_AUTH_TOKEN }}';
+
 interface ScriptResult {
   status: number;
   stdout: string;
@@ -133,5 +137,117 @@ describe('check-rules.mjs', () => {
     const result = runScript(workDir);
     expect(result.status).toBe(1);
     expect(result.stdout + result.stderr).toMatch(/R6/);
+  });
+
+  describe('R20 - Sentry token stays off pull_request runs', () => {
+    function writeWorkflow(body: string): void {
+      mkdirSync(join(workDir, '.github', 'workflows'), { recursive: true });
+      writeFileSync(join(workDir, '.github', 'workflows', 'sample.yml'), body);
+    }
+
+    it('fails when the token is wired into a step that can run on pull_request', () => {
+      process.chdir(workDir);
+      writeWorkflow([
+        'on:',
+        '  pull_request:',
+        'jobs:',
+        '  build:',
+        '    runs-on: ubuntu-latest',
+        '    steps:',
+        '      - name: Build extension',
+        '        run: pnpm build',
+        '        env:',
+        `          SENTRY_AUTH_TOKEN: ${TOKEN_REF}`,
+        '',
+      ].join('\n'));
+
+      const result = runScript(workDir);
+      expect(result.status).toBe(1);
+      expect(result.stdout + result.stderr).toMatch(/R20/);
+    });
+
+    it('passes when the token step is guarded against pull_request', () => {
+      process.chdir(workDir);
+      writeWorkflow([
+        'on:',
+        '  pull_request:',
+        'jobs:',
+        '  build:',
+        '    runs-on: ubuntu-latest',
+        '    steps:',
+        '      - name: Build extension',
+        '        if: github.event_name != \'pull_request\'',
+        '        run: pnpm build',
+        '        env:',
+        `          SENTRY_AUTH_TOKEN: ${TOKEN_REF}`,
+        '',
+      ].join('\n'));
+
+      const result = runScript(workDir);
+      expect(result.status).toBe(0);
+    });
+
+    it('passes when the whole job is push-only', () => {
+      process.chdir(workDir);
+      writeWorkflow([
+        'on:',
+        '  pull_request:',
+        'jobs:',
+        '  build:',
+        '    runs-on: ubuntu-latest',
+        '    if: github.event_name == \'push\'',
+        '    steps:',
+        '      - name: Build extension',
+        '        run: pnpm build',
+        '        env:',
+        `          SENTRY_AUTH_TOKEN: ${TOKEN_REF}`,
+        '',
+      ].join('\n'));
+
+      const result = runScript(workDir);
+      expect(result.status).toBe(0);
+    });
+
+    it('passes when the workflow never runs on pull_request', () => {
+      process.chdir(workDir);
+      writeWorkflow([
+        'on:',
+        '  workflow_dispatch:',
+        'jobs:',
+        '  build:',
+        '    runs-on: ubuntu-latest',
+        '    steps:',
+        '      - name: Build extension',
+        '        run: pnpm build',
+        '        env:',
+        `          SENTRY_AUTH_TOKEN: ${TOKEN_REF}`,
+        '',
+      ].join('\n'));
+
+      const result = runScript(workDir);
+      expect(result.status).toBe(0);
+    });
+
+    it('fails when a mixed guard can still run on pull_request', () => {
+      process.chdir(workDir);
+      writeWorkflow([
+        'on:',
+        '  pull_request:',
+        'jobs:',
+        '  build:',
+        '    runs-on: ubuntu-latest',
+        '    steps:',
+        '      - name: Build extension',
+        '        if: github.event_name == \'push\' || github.event_name == \'pull_request\'',
+        '        run: pnpm build',
+        '        env:',
+        `          SENTRY_AUTH_TOKEN: ${TOKEN_REF}`,
+        '',
+      ].join('\n'));
+
+      const result = runScript(workDir);
+      expect(result.status).toBe(1);
+      expect(result.stdout + result.stderr).toMatch(/R20/);
+    });
   });
 });

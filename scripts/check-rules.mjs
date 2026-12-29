@@ -456,6 +456,104 @@ function checkRemoteSupabaseTarget(file) {
   }
 }
 
+// ─── R20: SENTRY_AUTH_TOKEN never reaches a pull_request run ────────────────
+// Repository secrets are readable by same-repo pull_request runs. A Sentry
+// auth token wired into a step a PR can execute therefore lets unmerged code
+// upload source maps and write to the release named in package.json. The token
+// is allowed only when the step, or its job, carries an `if:` that excludes
+// pull_request; a workflow with no pull_request/pull_request_target trigger is
+// safe as written.
+const PULL_REQUEST_EVENT_RE = /\bgithub\.event_name\s*(==|!=)\s*['"](pull_request|push)['"]/;
+
+function guardExcludesPullRequest(expr) {
+  if (!expr) return false;
+  // `||` can re-admit a pull_request run through the other branch, so only a
+  // conjunction (or a bare predicate) counts as proof.
+  if (expr.includes('||')) return false;
+  const match = PULL_REQUEST_EVENT_RE.exec(expr);
+  if (!match) return false;
+  return (match[1] === '!=' && match[2] === 'pull_request') ||
+    (match[1] === '==' && match[2] === 'push');
+}
+
+function workflowTriggersOnPullRequest(lines) {
+  let insideOn = false;
+  for (const raw of lines) {
+    const line = raw.replace(/\s+$/, '');
+    const trimmed = line.trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+    if (/^on\s*:/.test(line)) {
+      if (/\bpull_request(?:_target)?\b/.test(line)) return true;
+      insideOn = true;
+      continue;
+    }
+    if (!insideOn) continue;
+    if (/^\S/.test(line)) { insideOn = false; continue; }
+    if (/^\s+pull_request(?:_target)?\s*:/.test(line)) return true;
+  }
+  return false;
+}
+
+function checkSentryTokenScope(file) {
+  const rel = relative(ROOT, file).replace(/\\/g, '/');
+  if (!rel.startsWith('.github/workflows/')) return;
+  let content;
+  try { content = readFileSync(file, "utf8"); } catch { /* file unreadable - skip */ return; }
+  const lines = content.split(/\r?\n/);
+  if (!workflowTriggersOnPullRequest(lines)) return;
+
+  let insideJobs = false;
+  let insideJob = false;
+  let jobIf = '';
+  let stepIf = null; // null: between steps, so a 4-space `if:` is job-level
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const trimmed = raw.trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+
+    if (/^\S/.test(raw)) {
+      insideJobs = /^jobs\s*:/.test(raw);
+      if (!insideJobs) {
+        insideJob = false;
+        jobIf = '';
+        stepIf = null;
+      }
+      continue;
+    }
+    if (!insideJobs) continue;
+
+    // Job keys sit at two spaces; a new job resets the step context.
+    if (/^  [A-Za-z0-9_-]+\s*:\s*$/.test(raw)) {
+      insideJob = true;
+      jobIf = '';
+      stepIf = null;
+      continue;
+    }
+    if (!insideJob) continue;
+
+    if (stepIf === null) {
+      const jobIfMatch = /^    if\s*:\s*(.+)$/.exec(raw);
+      if (jobIfMatch) { jobIf = jobIfMatch[1].trim(); continue; }
+    }
+
+    if (/^      -\s+/.test(raw)) {
+      stepIf = '';
+      continue;
+    }
+
+    if (stepIf !== null) {
+      const stepIfMatch = /^        if\s*:\s*(.+)$/.exec(raw);
+      if (stepIfMatch) { stepIf = stepIfMatch[1].trim(); continue; }
+    }
+
+    if (!trimmed.includes('SENTRY_AUTH_TOKEN')) continue;
+    if (guardExcludesPullRequest(stepIf ?? '') || guardExcludesPullRequest(jobIf)) continue;
+    fail('R20', rel, i + 1,
+      'SENTRY_AUTH_TOKEN is wired into a step that can run on pull_request - source-map upload can write to the Sentry release from unmerged code. Guard the step or its job with `if: github.event_name != \'pull_request\'`.');
+  }
+}
+
 // ─── R13: No tracked file cites a local-only tree ─────────────────────────
 // `.roam-local/`, `.clinerules/`, `.github/skills/` and the five RULES.md rulebooks are never
 // committed (see .git/info/exclude and .gitignore). A tracked file that cites one is a broken
@@ -654,6 +752,7 @@ for (const file of sourceFiles) {
 for (const file of workflowFiles) {
   checkWorkflowPathFilter(file);
   checkRemoteSupabaseTarget(file);
+  checkSentryTokenScope(file);
 }
 
 // ─── Repo-wide checks (R13-R19) ───────────────────────────────────────────
