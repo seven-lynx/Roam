@@ -3,6 +3,10 @@ name: CI
 on:
   push:
     branches: [main, develop]
+    # Release tags are vX.Y.Z (the release guide cuts them with `rundown
+    # release cut`). A tag run is the only place the store pack is built for a
+    # submission; R20 keeps SENTRY_AUTH_TOKEN off every pull_request run.
+    tags: ['v*']
   pull_request:
     branches: [main, develop]
 
@@ -22,6 +26,11 @@ jobs:
   changed-paths:
     name: Detect changed paths (used for build optimisation)
     runs-on: ubuntu-24.04
+    # A tag names one commit, so there is no range for paths-filter to diff.
+    # The only job that needs this answer on a tag is the store build, and it
+    # builds both bundles unconditionally there; skipping keeps a tag run from
+    # failing a filter it does not consult.
+    if: github.ref_type != 'tag'
     outputs:
       web: ${{ steps.filter.outputs.web }}
       extension: ${{ steps.filter.outputs.extension }}
@@ -436,11 +445,19 @@ jobs:
 
   build-extension:
     name: Build Extension for Stores
-    # Only build the extension bundle when extension/ changed AND we're
-    # pushing to main. PR builds are wasteful — the actual store release
-    # happens via the deploy workflow on main.
+    # Build on main when extension/ changed, and on every v* release tag: the
+    # tag is what the AMO submission is packed from, and `rundown release cut`
+    # tags the commit that already passed CI. `!cancelled()` matters because
+    # changed-paths is skipped on a tag, which would otherwise skip this job
+    # as its dependent; the result check keeps a red lint-and-test blocking the
+    # build. PR builds stay out.
     needs: [lint-and-test, changed-paths]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changed-paths.outputs.extension == 'true'
+    if: |
+      !cancelled() &&
+      needs.lint-and-test.result == 'success' &&
+      github.event_name == 'push' &&
+      ((github.ref == 'refs/heads/main' && needs.changed-paths.outputs.extension == 'true') ||
+       startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-24.04
     concurrency:
       group: build-extension-${{ github.ref }}

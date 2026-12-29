@@ -50,7 +50,8 @@ pnpm -C extension build -- --firefox
 ```
 
 Output: `extension/dist-firefox/` plus `roam-extension-firefox.zip`. The flag must come
-after the script name (`-- --firefox` is what CI runs at `ci.yml:392`). Watch mode:
+after the script name (`-- --firefox` is what CI runs at `ci.yml:498`, on a `main` push
+or a release tag). Watch mode:
 `pnpm -C extension dev -- --firefox` uses the same Firefox outdir and manifest.
 
 **Never hand-edit `dist/` or `dist-firefox/`** — rebuild instead.

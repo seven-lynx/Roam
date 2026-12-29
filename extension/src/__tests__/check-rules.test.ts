@@ -7,8 +7,8 @@
 // Run: cd extension && pnpm vitest run src/__tests__/check-rules.test.ts
 
 import { describe, it, expect, beforeAll, beforeEach, afterEach, afterAll } from 'vitest';
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readFileSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -48,6 +48,19 @@ describe('check-rules.mjs', () => {
   beforeEach(() => {
     // Each test gets a fresh tmpdir so files don't bleed between tests.
     workDir = mkdtempSync(join(tmpdir(), 'roam-rules-test-'));
+    // The scanner asks git which files it would commit. Without a repository
+    // of its own the fixture inherits whatever repo encloses the temp
+    // directory (an empty file list here), so no source file is ever scanned.
+    execFileSync('git', ['init', '-q'], { cwd: workDir });
+    // R19 reads the committed dependency license inventory, which a bare
+    // fixture directory does not have: every case would fail on R19 before it
+    // reached the rule it names. Copy the real inventory so each test proves
+    // its own rule.
+    mkdirSync(join(workDir, 'docs'), { recursive: true });
+    copyFileSync(
+      join(__dirname, '..', '..', '..', 'docs', 'DEPENDENCY_LICENSES.md'),
+      join(workDir, 'docs', 'DEPENDENCY_LICENSES.md'),
+    );
   });
 
   afterEach(() => {
@@ -248,6 +261,73 @@ describe('check-rules.mjs', () => {
       const result = runScript(workDir);
       expect(result.status).toBe(1);
       expect(result.stdout + result.stderr).toMatch(/R20/);
+    });
+
+    // Adding `push.tags` so a release builds the store pack does not make the
+    // workflow any less reachable from a pull_request. A guard on the tag ref
+    // is true only on the tag run, so it proves nothing about the PR run.
+    it('fails when a tag trigger is the only guard on the token step', () => {
+      process.chdir(workDir);
+      writeWorkflow([
+        'on:',
+        '  push:',
+        '    tags: [\'v*\']',
+        '  pull_request:',
+        'jobs:',
+        '  build:',
+        '    runs-on: ubuntu-latest',
+        '    steps:',
+        '      - name: Build extension',
+        '        if: startsWith(github.ref, \'refs/tags/v\')',
+        '        run: pnpm build',
+        '        env:',
+        `          SENTRY_AUTH_TOKEN: ${TOKEN_REF}`,
+        '',
+      ].join('\n'));
+
+      const result = runScript(workDir);
+      expect(result.status).toBe(1);
+      expect(result.stdout + result.stderr).toMatch(/R20/);
+    });
+
+    it('passes when the token step keeps its pull_request guard beside a tag trigger', () => {
+      process.chdir(workDir);
+      writeWorkflow([
+        'on:',
+        '  push:',
+        '    tags: [\'v*\']',
+        '  pull_request:',
+        'jobs:',
+        '  build:',
+        '    runs-on: ubuntu-latest',
+        '    if: startsWith(github.ref, \'refs/tags/v\')',
+        '    steps:',
+        '      - name: Build extension',
+        '        if: github.event_name != \'pull_request\'',
+        '        run: pnpm build',
+        '        env:',
+        `          SENTRY_AUTH_TOKEN: ${TOKEN_REF}`,
+        '',
+      ].join('\n'));
+
+      const result = runScript(workDir);
+      expect(result.status).toBe(0);
+    });
+  });
+
+  describe('ci.yml - release tags build the store pack', () => {
+    const CI_PATH = join(__dirname, '..', '..', '..', '.github', 'workflows', 'ci.yml');
+
+    it('starts on a v* tag, keeps the guard, and has one token reference', () => {
+      const ci = readFileSync(CI_PATH, 'utf8');
+
+      // The release tag is vX.Y.Z (release-management skill), so `v*`.
+      expect(ci).toMatch(/^\s+tags:\s*\['v\*'\]$/m);
+      // Some job must accept a tag ref, or the trigger starts nothing that ships.
+      expect(ci).toMatch(/refs\/tags\/v/);
+      // The secret is wired once, in the step whose own `if:` excludes PR runs.
+      expect(ci.match(/secrets\.SENTRY_AUTH_TOKEN/g) ?? []).toHaveLength(1);
+      expect(ci).toMatch(/^\s+if: github\.event_name != 'pull_request'$/m);
     });
   });
 });
