@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Roam Privacy Policy — how we collect, use, and protect your data.",
 };
 
-const EFFECTIVE = "23 April 2026";
+const EFFECTIVE = "28 December 2026";
 const CONTACT = "legal@roamtheweb.app";
 
 export default function PrivacyPage() {
@@ -52,6 +52,22 @@ export default function PrivacyPage() {
           including IP addresses, browser type, and request timestamps. We do not have
           direct access to this data beyond what those providers expose.
         </p>
+        <h3>Diagnostic data</h3>
+        <p>
+          The Firefox extension reports errors to Sentry so that a bug can be fixed instead of
+          guessed at. It is <strong>on by default</strong> there and sends technical data only: the
+          error type, the message, the stack trace, the extension version and the build platform.
+          It never sends the URL you were on, the page title, your account or any other identifier;
+          the extension strips URL-shaped text and identity fields before an event leaves the
+          browser, and the Sentry project is configured not to store IP addresses.
+        </p>
+        <p>
+          Turning it off takes one click. The first time the extension&rsquo;s popup opens it asks;
+          afterwards <strong>Settings &rarr; Privacy &rarr; Send error reports</strong>{" "}
+          is the switch, and removing the optional data permission for Roam in your
+          browser&rsquo;s add-on settings does the same. Either path stops reports immediately, with
+          no restart.
+        </p>
 
         <h2>3. How we use your data</h2>
         <ul>
@@ -70,6 +86,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Supabase Inc.</strong> — database, authentication, and serverless functions (USA).</li>
           <li><strong>Vercel Inc.</strong> — web hosting (USA).</li>
+          <li><strong>Functional Software, Inc. (Sentry)</strong> — error diagnostics for the browser extension (USA).</li>
           <li><strong>Google LLC</strong> — optional &ldquo;Sign in with Google&rdquo; OAuth; Safe Browsing API for URL vetting.</li>
         </ul>
 
