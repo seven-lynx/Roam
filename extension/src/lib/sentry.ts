@@ -51,6 +51,26 @@ function redactUrls(text: string): string {
 const BREADCRUMB_URL_KEYS = new Set(['url', 'from', 'to']);
 
 /**
+ * Rewrite one `extra` value: drop a sensitive key at any depth, and redact
+ * URL-shaped text in every string. `extra` is free-form, so a call site that
+ * passes `{ response }` or `{ details: { href } }` was otherwise an unscrubbed
+ * path around the key filter below.
+ */
+function scrubExtraValue(value: unknown): unknown {
+  if (typeof value === 'string') return redactUrls(value);
+  if (Array.isArray(value)) return value.map(scrubExtraValue);
+  if (value && typeof value === 'object') {
+    const kept: Record<string, unknown> = {};
+    for (const [key, inner] of Object.entries(value)) {
+      if (SENSITIVE_KEY.test(key)) continue;
+      kept[key] = scrubExtraValue(inner);
+    }
+    return kept;
+  }
+  return value;
+}
+
+/**
  * Strips everything that could identify a user or a page (D4). Runs as
  * `beforeSend`, so it is the last line of defence when a call site passes
  * something it should not — and the first if a default integration is ever
@@ -63,11 +83,21 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   if (event.extra) {
     for (const key of Object.keys(event.extra)) {
       if (SENSITIVE_KEY.test(key)) delete event.extra[key];
+      else event.extra[key] = scrubExtraValue(event.extra[key]);
+    }
+  }
+
+  // Tag values are grouped on, so a URL in one is both a leak and a grouping bug.
+  if (event.tags) {
+    for (const key of Object.keys(event.tags)) {
+      const value = event.tags[key];
+      if (typeof value === 'string') event.tags[key] = redactUrls(value);
     }
   }
 
   if (event.breadcrumbs) {
     for (const breadcrumb of event.breadcrumbs) {
+      if (breadcrumb.message) breadcrumb.message = redactUrls(breadcrumb.message);
       if (!breadcrumb.data) continue;
       for (const key of Object.keys(breadcrumb.data)) {
         if (BREADCRUMB_URL_KEYS.has(key.toLowerCase()) || SENSITIVE_KEY.test(key)) {
