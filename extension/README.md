@@ -55,7 +55,7 @@ pnpm run build -- --firefox
 This produces the `dist-firefox/` directory containing:
 
 - `manifest.json` (copied from `manifest.firefox.json`)
-- `background.js` — service worker bundle
+- `background.js` — background script bundle (`background.scripts`; Firefox has no service worker)
 - `popup.js`, `popup.html`, `popup.css` — popup UI
 - `callback.js`, `callback.html` — OAuth callback handler
 - `icon-16.png`, `icon-32.png`, `icon-48.png`, `icon-128.png`
@@ -65,7 +65,30 @@ This produces the `dist-firefox/` directory containing:
 
 The generated `dist-firefox/roam-extension-firefox.zip` should match the submitted extension zip. You can compare the two using any diff tool on the unzipped contents.
 
-Note: Source maps (`background.js.map`, `popup.js.map`, `callback.js.map`) are included in the Firefox build for debugging and will appear in the zip. **Sentry source map upload is skipped** for Firefox builds — no `SENTRY_AUTH_TOKEN` is required.
+Source maps (`background.js.map`, `popup.js.map`, `callback.js.map`) are written next to the bundles
+and never enter the ZIP: `createZip()` in `build.mjs` filters `*.map`, and the same files are passed to
+the Sentry plugin as `filesToDeleteAfterUpload`. A build with no `SENTRY_AUTH_TOKEN` uploads nothing and
+produces the same ZIP; the token only decides whether Sentry receives the maps. `SENTRY_DSN` is the
+public ingest key already compiled into the build, so no secret is needed. For a local build that
+uploads nothing, add `--no-upload`:
+
+```bash
+pnpm run build -- --firefox --no-upload
+```
+
+## What the Package Transmits
+
+Error reporting is off until the user grants the optional `technicalAndInteraction` data-collection
+permission; the consent card on first open asks for it, and Settings -> Privacy -> Error reporting, or
+removing the permission in `about:addons`, turns it off again without a restart.
+
+When it is on, one event carries the error type, the message, the stack trace, the extension version
+(Sentry release, dist `firefox`) and the tag `platform: extension-firefox`. It carries no URL, no page
+title, no user id and no breadcrumb data: `src/lib/sentry.ts` sets `sendDefaultPii: false`,
+`tracesSampleRate: 0` and `defaultIntegrations: false` with three integrations, and its `beforeSend`
+scrubber deletes `user`, `request`, URL-keyed `extra` fields at any depth and breadcrumb URL keys, and
+rewrites URL-shaped text to `[url]`. The packaged bundle contains no `sentry-cdn`, no
+`showReportDialog`, no `rrweb` and no `eval(`.
 
 ## Build Script Overview
 
