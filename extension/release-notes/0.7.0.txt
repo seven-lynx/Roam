@@ -1,0 +1,6 @@
+What's new in 0.7.0:
+
+- Error reports from Firefox - when Roam breaks in Firefox, the error now reaches us instead of vanishing, so it can be fixed. Only the error type, message, stack trace, extension version and build platform are sent; never the page you were on, your account or any identifier.
+- Your choice, one click - the first time the popup opens it asks whether to send error reports, and Settings -> Privacy -> "Send error reports" is the switch afterwards. Removing the optional data permission for Roam in your browser's add-on settings does the same, and either path stops reports immediately.
+- No remote code - the error-reporting library is compiled into the package, is started only after you agree, and loads nothing from the network.
+- Fewer details in a report - URLs, account data and page titles are stripped before an event leaves the browser, including text that looks like a URL.

@@ -2,7 +2,7 @@
 
 All notable changes to the Roam browser extension.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-28
 
 ### Added
 - Error reporting on Firefox, behind a consent card. The no-op stub is gone: both builds carry the same consent-gated facade (`src/lib/sentry.ts`), so a Firefox crash reaches `ROAM-EXTENSION` tagged `dist: firefox` instead of vanishing. The first popup open asks for the optional `technicalAndInteraction` permission, and the answer is a toggle under Settings -> Privacy -> "Send error reports" afterwards; a refused grant sends nothing and costs no feature.
