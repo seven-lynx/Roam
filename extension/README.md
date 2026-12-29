@@ -79,8 +79,8 @@ pnpm run build -- --firefox --no-upload
 ## What the Package Transmits
 
 Error reporting is off until the user grants the optional `technicalAndInteraction` data-collection
-permission; the consent card on first open asks for it, and Settings -> Privacy -> Error reporting, or
-removing the permission in `about:addons`, turns it off again without a restart.
+permission; the consent card on first open asks for it, and Settings -> Privacy -> "Send error
+reports", or removing the permission in `about:addons`, turns it off again without a restart.
 
 When it is on, one event carries the error type, the message, the stack trace, the extension version
 (Sentry release, dist `firefox`) and the tag `platform: extension-firefox`. It carries no URL, no page

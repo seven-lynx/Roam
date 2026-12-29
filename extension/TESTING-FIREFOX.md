@@ -73,7 +73,10 @@ Get-ChildItem extension\dist-firefox | Select-Object Name, Length
 # 2. The Firefox manifest was swapped in (not the Chrome one)
 Get-Content extension\dist-firefox\manifest.json | Select-String 'scripts|commands|gecko|service_worker'
 
-# 3. No stub markers from the removed no-op Sentry build
+# 3. The SDK is in the bundle (expect hits when SENTRY_DSN was set at build time)
+Select-String -Path extension\dist-firefox\*.js -Pattern 'ingest\.sentry\.io' | Select-Object -First 3
+
+# 3a. SDK present, but no remote loader, report dialog or replay (expect no output)
 Select-String -Path extension\dist-firefox\*.js -Pattern 'sentry-cdn|showReportDialog|rrweb'
 
 # 4. Supabase baked in (expect hits)
@@ -89,10 +92,11 @@ local `.map` for debugging, `popup.html`, `popup.css`, `callback.html`,
 `icon-16/32/48/128.png`, and `roam-extension-firefox.zip`. Maps stay on disk but are not
 in the zip (`createZip()` excludes `*.map`, issue #163).
 
-The un-stubbed Firefox bundle carries the real Sentry SDK behind the consent grant
-(`src/lib/sentry.ts`). Its bundle markers `sentry-cdn`, `showReportDialog` and `rrweb`
-must be absent; the DSN is baked in at build time and reporting starts only after the
-permission grant.
+The Firefox bundle carries the real Sentry SDK behind the consent grant (`src/lib/sentry.ts`):
+the DSN is baked in at build time, so `ingest.sentry.io` appears in the bundle, while the
+remote-loader markers `sentry-cdn`, `showReportDialog` and `rrweb` must be absent. Presence of the
+SDK is not presence of a request - reporting starts only after the permission grant, and the SDK is
+the bundled one, never fetched.
 
 ---
 
@@ -311,17 +315,17 @@ works" is testable on Firefox today.
 `Ctrl+Shift+R` must do nothing, and the extension must load with no error (the
 `if (chrome.commands?.onCommand)` guard in `background.ts` is what keeps it loadable).
 
-### X5 — Sentry off without the grant, one event with it (Q1)
+### X5 - Sentry honours consent: silent off, one event on (Q1)
 
 Run `node scripts/firefox-sentry-preflight.mjs` from the repo root first; it rebuilds
 `extension/dist-firefox/` and prints the exact install, probe and Sentry filter.
 
-1. Revoke the optional `technicalAndInteraction` permission in `about:addons`, or turn the
-   popup's **Send error reports** toggle off. Force an error from the background console,
+1. **Off is silent.** Revoke the optional `technicalAndInteraction` permission in `about:addons`,
+   or turn the popup's **Send error reports** toggle off. Force an error from the background console,
    or cast a vote with the Network panel set to offline. The Network panel must show zero
    requests to `*.ingest.sentry.io`.
-2. Grant it from the popup (**Save choice** on the first-run card, or **Privacy > Send
-   error reports**), run the probe
+2. **On sends one.** Grant it from the popup (**Save choice** on the first-run card, or
+   **Privacy > Send error reports**), run the probe
    `setTimeout(() => { throw new Error('roam-q1-probe'); }, 0);` in the background event
    page console, and confirm one event in Sentry project `roam-extension` (org `7-lynx`)
    tagged `dist:firefox` and carrying `roam-q1-probe`. Paste the event id or URL into the
@@ -370,7 +374,7 @@ edits.
 **Build & install**
 
 - [ ] `pnpm -C extension build -- --firefox` exits 0 and writes `dist-firefox/`
-- [ ] Artifact checks in §2.1 pass (Firefox manifest, no stub markers, no `commands`)
+- [ ] Artifact checks in §2.1 pass (Firefox manifest, the SDK present, no remote-loader markers, no `commands`)
 - [ ] Loads as a temporary add-on with no manifest error
 - [ ] Add-on ID shows `roam@roamtheweb.app`
 - [ ] **Reload** picks up a rebuild

@@ -77,7 +77,12 @@ SUPABASE_URL=https://<your-project>.supabase.co
 SUPABASE_ANON_KEY=<your_anon_key>
 ```
 
-`SENTRY_DSN` is optional; Firefox builds stub Sentry out entirely, so no Sentry token is needed. Chrome builds do report, but only from a real extension context — opening `dist/popup.html` straight from the filesystem reports nothing (issue #75), so read the DevTools console for that.
+`SENTRY_DSN` is optional, and no Sentry token is needed to build: `SENTRY_AUTH_TOKEN` only decides
+whether source maps are uploaded. Both builds report - the Firefox one after the optional
+`technicalAndInteraction` grant, which the popup asks for - but only from a real extension context.
+Opening `dist/popup.html` straight from the filesystem reports nothing (issue #75), so read the
+DevTools console for that. `pnpm build -- --no-upload` keeps a verification build off Sentry
+entirely.
 
 
 ---

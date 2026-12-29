@@ -5,9 +5,10 @@ All notable changes to the Roam browser extension.
 ## [Unreleased]
 
 ### Added
-- Firefox builds report errors to Sentry. The no-op stub is gone: both builds carry the same consent-gated facade (`src/lib/sentry.ts`), so a Firefox crash reaches `ROAM-EXTENSION` tagged `dist: firefox` instead of vanishing. On Firefox the popup asks for the optional `technicalAndInteraction` permission before anything is sent, and events still carry no user, request, or URL-keyed field.
+- Error reporting on Firefox, behind a consent card. The no-op stub is gone: both builds carry the same consent-gated facade (`src/lib/sentry.ts`), so a Firefox crash reaches `ROAM-EXTENSION` tagged `dist: firefox` instead of vanishing. The first popup open asks for the optional `technicalAndInteraction` permission, and the answer is a toggle under Settings -> Privacy -> "Send error reports" afterwards; a refused grant sends nothing and costs no feature.
 
 ### Fixed
+- The scrubber now covers what a call site can hand it: `extra` values are walked at any depth, and URL-shaped text is redacted in breadcrumb messages and tag values as well as in the event message and exception values. A test walks `extension/src` so a `setUser`, `addBreadcrumb` or `configureScope` call cannot come back unnoticed.
 - A URL inside an error message is redacted before the event leaves the browser. `fetch` writes the requested URL into its own error text, where the field-level scrubber could not see it; messages and exception values now go through the same scrubber, so the opt-out promise holds for free text too.
 - Source maps no longer reach a submission package. `createZip()` excludes `*.map` in both builds, so the AMO zip stays clean even without `SENTRY_AUTH_TOKEN`, where the upload plugin's post-upload deletion never runs.
 - `--firefox` builds report `dist-firefox/` instead of `dist/`, so the one line the build prints names the directory the artefact is actually in.

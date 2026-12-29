@@ -75,8 +75,28 @@ targets `firefox121` (`build.mjs:50-51,134`). The differences that matter:
 - **Sentry ships, behind consent.** Both builds carry `@sentry/browser` through the named-import
   facade in `src/lib/sentry.ts`. Nothing is transmitted until `initSentry()` sees the opt-out
   preference (on by default, Chrome) plus, on Firefox, the optional `technicalAndInteraction`
-  grant the popup asks for. Events carry no user, no request, no URL-keyed field, and no URL in
-  free text.
+  grant the popup asks for. `__PLATFORM__` is a build define, not a user-agent guess: it is the
+  Sentry `dist` tag (`chrome` or `firefox`) and the `platform` tag (`extension-chrome` or
+  `extension-firefox`). The client installs exactly three integrations - dedupe, functionToString,
+  eventFilters - against `defaultIntegrations: false`, so no `httpContext`, no breadcrumbs, no
+  `browserSession`, no tracing and no replay; `tracesSampleRate` is 0, `sendDefaultPii` is false.
+  The `beforeSend` scrubber is the second line: it deletes `user` and `request`, deletes
+  URL/token/credential/storage-keyed `extra` fields at any depth, deletes `url`, `from` and `to`
+  from breadcrumb data, and rewrites URL-shaped text to `[url]` in the message, in exception
+  values, in breadcrumb messages and in tag values.
+
+  The consent state machine is two bits in `src/lib/consent.ts`. `error_reporting` in
+  `chrome.storage.local` is what the user asked for, absent meaning on (D5). The optional
+  `technicalAndInteraction` grant is what the browser will actually allow. On Firefox the grant
+  decides and a grant that cannot be read means no - fail closed; on Chrome the preference is the
+  whole truth. A card on first popup open asks once (its answer is stored, so it never asks again);
+  afterwards Settings -> Privacy -> Error reporting is the toggle, and both paths call
+  `disableErrorReporting()`, which closes the client without touching the stored preference.
+
+  **Accepted gap:** `permissions.request` needs a user gesture, so an error raised between install
+  and the first popup click is not captured. The default is on, the grant is not; the popup is the
+  only place the grant can be asked for. Stating it is the point - a user sees no error report until
+  they have opened the popup once and kept the box ticked.
 - **`browser_specific_settings.gecko`** pins the add-on ID `roam@roamtheweb.app`,
   `strict_min_version: "140.0"`, the `gecko_android` floor of `142.0`, and the
   `data_collection_permissions` block AMO has required for new submissions since 2025-11-03.
@@ -594,9 +614,9 @@ Static files (HTML, CSS, icons, manifest) are copied as-is by `copyStatics()`.
 
 ### 9.4 Source maps & Sentry
 
-Production Chrome builds upload source maps to Sentry via `@sentry/esbuild-plugin` and then delete the `.map` files from `dist/` so they are not included in the store submission zip. The upload targets the release named in `package.json`, so a local build would publish maps for uncommitted code over the shipped release; `--no-upload` skips the plugin and leaves the `.map` files in `dist/` for local debugging.
+Both production builds upload source maps to Sentry via `@sentry/esbuild-plugin` and then delete the `.map` files from the output directory, so they are not included in the store submission zip. The upload targets the release named in `package.json` with `dist` set to the build target, so Chrome's and Firefox's maps for one version do not overwrite each other. A local build would publish maps for uncommitted code over the shipped release; `--no-upload` skips the plugin and leaves the `.map` files on disk for local debugging. A build with no `SENTRY_AUTH_TOKEN` uploads nothing and says so.
 
-Firefox builds skip the upload (`build.mjs` gates it on `canUploadMaps && !firefox`), so their maps are never published and stay in `dist-firefox/` for local debugging. Both builds exclude `*.map` from `createZip()`, so neither submission package carries them however the build was run — including a CI build with no `SENTRY_AUTH_TOKEN`, where the plugin's own post-upload deletion never runs.
+Both builds also exclude `*.map` from `createZip()`, so neither submission package carries them however the build was run - including a build with no `SENTRY_AUTH_TOKEN`, where the plugin's own post-upload deletion never runs.
 
 Errors from the Firefox build are reported through the same consent-gated facade as Chrome (see 2.4), tagged `dist: firefox`, so a crash group can be told apart without a user agent a Firefox background page cannot read.
 
