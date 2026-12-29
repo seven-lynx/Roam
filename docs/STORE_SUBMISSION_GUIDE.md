@@ -27,7 +27,7 @@ The version lives in three files, and all three must agree before an upload:
 - `extension/manifest.json`
 - `extension/manifest.firefox.json`
 
-Bump them together (currently `0.6.0`), add the matching
+Bump them together (currently `0.7.0`), add the matching
 `extension/release-notes/<version>.txt` for the store's "what's new" field, and cut the
 `[Unreleased]` block in `extension/CHANGELOG.md` into a dated section. A version that has
 already been uploaded cannot be reused, so bump even when re-uploading the same code.
@@ -250,7 +250,9 @@ Do not reuse `dist/` — the Chrome manifest is the wrong one for AMO.
 - `browser_specific_settings.gecko.id` — `roam@roamtheweb.app` (AMO requires an ID for signing)
 - `browser_specific_settings.gecko.strict_min_version` — `140.0`
 - `browser_specific_settings.gecko.data_collection_permissions` — mandatory for new AMO
-  submissions since 2025-11-03; this add-on declares `required: ["browsingActivity"]`
+  submissions since 2025-11-03; this add-on declares `required: ["browsingActivity"]` and
+  `optional: ["technicalAndInteraction"]` for error reporting (2.5). The optional category is never
+  `required`: a user who refuses loses no feature
 - `background.scripts` (Firefox does not support `background.service_worker`)
 - Permissions equal to the Chrome build (`tabs`, `storage`, `alarms`, `notifications`,
   `host_permissions: https://*.supabase.co/*`), and **no** `commands` block
@@ -310,7 +312,7 @@ Do not reuse `dist/` — the Chrome manifest is the wrong one for AMO.
 1. Click "Submit for review"
 2. Add version notes — copy the contents of `extension/release-notes/<version>.txt`
    (one file per release, written from the matching `extension/CHANGELOG.md` section).
-   The current release is `extension/release-notes/0.6.0.txt`.
+   The current release is `extension/release-notes/0.7.0.txt`.
 3. Agree to policies
 4. Click "Submit"
 
@@ -331,7 +333,7 @@ These are the answers to the questions a reviewer will ask about the diff agains
 whole block into the version notes, and answer any follow-up with the paragraph that fits. Every
 claim is about the package in `dist-firefox/`, not about the source.
 
-**What changed in this version.** The Firefox build used to replace the Sentry SDK with a build-time
+**What changed in this version (0.7.0).** The Firefox build used to replace the Sentry SDK with a build-time
 no-op, so the package carried no error reporting at all. It now bundles `@sentry/browser`, imported by
 name, behind a consent gate. Two user-visible things follow from that and nothing else: the optional
 `technicalAndInteraction` data-collection permission, and a consent card the first time the popup
@@ -350,7 +352,7 @@ URL anywhere in the bundle. `content_security_policy.extension_pages` is unchang
 `script-src 'self'; object-src 'self'`.
 
 **Exactly what is transmitted.** An error event carries the error type, the message, the stack
-trace, the extension version (the Sentry release is the `package.json` version, dist tag `firefox`), and the tag
+trace, the extension version (Sentry release `0.7.0`, dist tag `firefox`), and the tag
 `platform: extension-firefox`. `sendDefaultPii` is false, `tracesSampleRate` is 0, and the client is
 initialised with `defaultIntegrations: false` plus three integrations: dedupe, functionToString and
 eventFilters. A `beforeSend` scrubber deletes `user` and `request`, deletes any `extra` field whose
@@ -369,8 +371,8 @@ own PII-filter defaults. The scrubber is the second line if either ever ran.
 
 **How a user turns it off.** Two ways, both without a restart:
 
-1. The popup's consent card on first open (Save), and afterwards Settings -> Privacy -> Error
-   reporting. The answer is stored in `chrome.storage.local` as `error_reporting`.
+1. The popup's consent card on first open (Save choice), and afterwards Settings -> Privacy ->
+   "Send error reports". The answer is stored in `chrome.storage.local` as `error_reporting`.
 2. `about:addons` -> Roam -> Permissions -> remove the optional data permission. On Firefox the
    store's grant is the truth: `isErrorReportingGranted()` reads it on every popup open and its
    absence means no, whatever the stored preference says.
@@ -378,13 +380,15 @@ own PII-filter defaults. The scrubber is the second line if either ever ran.
 Either path closes the client (`disableErrorReporting()`) and the next `captureException` is a no-op.
 Revoking the permission also means no request can reach `*.ingest.sentry.io` from that profile.
 
-**Source maps.** `build.mjs` uploads the three `.js.map` files to Sentry for the release named in
-`package.json`, dist `firefox`, then deletes them (`filesToDeleteAfterUpload`). `createZip()` filters
-`*.map` as well, so the ZIP has no `.map`, whether or not a token was present at build time.
+**Source maps.** `build.mjs` uploads the three `.js.map` files to Sentry for release `0.7.0`, dist
+`firefox`, then deletes them (`filesToDeleteAfterUpload`). `createZip()` filters `*.map` as well, so
+the ZIP has no `.map`, whether or not a token was present at build time.
 
 **Every `web-ext lint` warning.** None. `pnpm dlx web-ext lint --source-dir=extension/dist-firefox`
-against this source tree reports `count: 0, errors: 0, notices: 0, warnings: 0`. If a later
-submission does raise one, it is listed here verbatim with its origin before the upload.
+against this source tree, before the version bump, reported `count: 0, errors: 0, notices: 0,
+warnings: 0`. The 0.7.0 package differs from that build only in the version strings, and the command
+is re-run on it before the upload; if that run raises a warning, it is listed here verbatim with its
+origin.
 
 **A reproducible build.** Node 24.x, pnpm 10.x:
 
