@@ -325,6 +325,79 @@ Do not reuse `dist/` — the Chrome manifest is the wrong one for AMO.
 - URL format: https://addons.mozilla.org/en-US/firefox/addon/roam-discover-rate-web-content/
 - Auto-updates for users (no action needed)
 
+### 2.5 Reviewer notes
+
+These are the answers to the questions a reviewer will ask about the diff against 0.6.0. Paste the
+whole block into the version notes, and answer any follow-up with the paragraph that fits. Every
+claim is about the package in `dist-firefox/`, not about the source.
+
+**What changed in this version.** The Firefox build used to replace the Sentry SDK with a build-time
+no-op, so the package carried no error reporting at all. It now bundles `@sentry/browser`, imported by
+name, behind a consent gate. Two user-visible things follow from that and nothing else: the optional
+`technicalAndInteraction` data-collection permission, and a consent card the first time the popup
+opens. Permissions, host permissions, popup layout and every feature are otherwise unchanged.
+
+**Why the permission is under `optional`.** `manifest.firefox.json` declares
+`data_collection_permissions.optional: ["technicalAndInteraction"]` and leaves `required` as
+`["browsingActivity"]`. A user who never grants it sends no telemetry, and loses no functionality:
+browsing, collections, ratings, recommendations, notifications and sign-in all work, because the
+extension only ever *reports* errors through it. That is Add-on Policy 6.2.2.3 - no feature is gated
+on the optional consent.
+
+**No remote code.** The SDK is bundled at build time. `dist-firefox/*.js` contains no `sentry-cdn`
+string, no `showReportDialog`, no `rrweb`, and no `eval(`. There is no dynamic `import()` of a module
+URL anywhere in the bundle. `content_security_policy.extension_pages` is unchanged:
+`script-src 'self'; object-src 'self'`.
+
+**Exactly what is transmitted.** An error event carries the error type, the message, the stack
+trace, the extension version (the Sentry release is the `package.json` version, dist tag `firefox`), and the tag
+`platform: extension-firefox`. `sendDefaultPii` is false, `tracesSampleRate` is 0, and the client is
+initialised with `defaultIntegrations: false` plus three integrations: dedupe, functionToString and
+eventFilters. A `beforeSend` scrubber deletes `user` and `request`, deletes any `extra` field whose
+key looks like a URL, token, credential or storage id - at any depth - deletes `url`, `from` and `to`
+from breadcrumb data, and rewrites URL-shaped text to `[url]` in the message, in exception values,
+in breadcrumb messages and in tag values. No page URL, page title, user id or breadcrumb data leaves
+the browser. The Sentry project is configured not to store IP addresses.
+
+**The `innerHTML` question, head on.** 0.6.0 was rejected partly for `innerHTML` inside rrweb's DOM
+serialisation and the ContextLines integration. Neither integration is installed - the three above
+are the entire list - and rrweb is not in the bundle at all. Two SDK internals will still match a
+grep and are worth naming before they are asked about: the string `HttpContext` appears in the
+bundle because esbuild keeps the SDK's default-integration registry, but `defaultIntegrations: false`
+means nothing in that registry is installed, and `frameContextLines` appears as a key in the SDK's
+own PII-filter defaults. The scrubber is the second line if either ever ran.
+
+**How a user turns it off.** Two ways, both without a restart:
+
+1. The popup's consent card on first open (Save), and afterwards Settings -> Privacy -> Error
+   reporting. The answer is stored in `chrome.storage.local` as `error_reporting`.
+2. `about:addons` -> Roam -> Permissions -> remove the optional data permission. On Firefox the
+   store's grant is the truth: `isErrorReportingGranted()` reads it on every popup open and its
+   absence means no, whatever the stored preference says.
+
+Either path closes the client (`disableErrorReporting()`) and the next `captureException` is a no-op.
+Revoking the permission also means no request can reach `*.ingest.sentry.io` from that profile.
+
+**Source maps.** `build.mjs` uploads the three `.js.map` files to Sentry for the release named in
+`package.json`, dist `firefox`, then deletes them (`filesToDeleteAfterUpload`). `createZip()` filters
+`*.map` as well, so the ZIP has no `.map`, whether or not a token was present at build time.
+
+**Every `web-ext lint` warning.** None. `pnpm dlx web-ext lint --source-dir=extension/dist-firefox`
+against this source tree reports `count: 0, errors: 0, notices: 0, warnings: 0`. If a later
+submission does raise one, it is listed here verbatim with its origin before the upload.
+
+**A reproducible build.** Node 24.x, pnpm 10.x:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm -C extension build -- --firefox
+```
+
+That writes `dist-firefox/roam-extension-firefox.zip`. The root `.env` needs `SUPABASE_URL` and
+`SUPABASE_ANON_KEY`, both public values already compiled into the shipped package; no secret is
+involved. `SENTRY_DSN` is a public ingest key. `SENTRY_AUTH_TOKEN` only decides whether source maps
+are uploaded, and `--no-upload` makes a local build that uploads nothing.
+
 ---
 
 ## Part 3: Google Play Store (Android)
