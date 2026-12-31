@@ -1,0 +1,5 @@
+What's new in 1.7.2:
+
+This update has no change to how the app works — it ships the latest build tooling and a new version number.
+
+• Nothing new to see — same app, same features, rebuilt so the next release is ready.

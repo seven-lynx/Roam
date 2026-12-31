@@ -4,6 +4,11 @@ All notable changes to the Roam Android app.
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-31
+
+### Changed
+- Nothing in the app itself changed in this release. The only Android change since 1.7.1 is the build tooling: the Gradle wrapper moved from 9.8.2 to 9.9.3 (#193), which affects how the app is built and not what it does. This version exists so the next Play upload carries a new `versionCode` (39).
+
 ## [1.7.1] - 2026-12-23
 
 ### Changed
