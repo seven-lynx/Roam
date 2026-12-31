@@ -738,6 +738,26 @@ function checkLicenseInventory() {
 }
 
 // ─── Run all per-file checks ──────────────────────────────────────────────
+// --- R21: Android launcher icon set is complete -------------------------
+// A missing or missized launcher bitmap compiles without complaint, and the
+// store guide once named a 512px icon path that did not exist. The dedicated
+// check owns the details.
+async function checkAndroidIcons() {
+  const { spawnSync } = await import('node:child_process');
+  // A fixture directory has no Android tree, so there are no icons to judge.
+  if (!existsSync('android')) return;
+  // Absolute, because the fixture directory becomes the child's cwd, and
+  // resolved from this file, because neither ROOT nor cwd is its home there.
+  const checkPath = fileURLToPath(new URL('./android-icon-check.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [checkPath], { encoding: 'utf8', shell: false });
+  if (result.status === 0) return;
+  const output = `${result.stderr || ''}${result.stdout || ''}`;
+  for (const line of output.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    fail('R21', 'android launcher icons', null, line.replace(/^FAIL\s+/, ''));
+  }
+}
+
 console.log(`Scanning ${sourceFiles.length} source files...`);
 
 
@@ -763,6 +783,7 @@ checkDocsIndex();
 checkDepsTrailer();
 checkDocStatus();
 checkLicenseInventory();
+await checkAndroidIcons();
 
 // ─── Report ────────────────────────────────────────────────────────────────
 if (errors.length === 0 && warningsList.length === 0) {

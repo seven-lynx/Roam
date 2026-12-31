@@ -12,7 +12,22 @@ import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readFileSync, copyFileSy
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
+/** Writes the adaptive icon XML pair both launchers share. */
+function writeAdaptiveXml(res: string, foreground = 'ic_launcher_logo'): void {
+  const body = `<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@drawable/ic_launcher_background" />\n    <foreground android:drawable="@drawable/${foreground}" />\n</adaptive-icon>\n`;
+  mkdirSync(join(res, 'mipmap-anydpi-v26'), { recursive: true });
+  for (const name of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
+    writeFileSync(join(res, 'mipmap-anydpi-v26', name), body);
+  }
+}
+
 const SCRIPT_PATH = join(__dirname, '..', '..', '..', 'scripts', 'check-rules.mjs');
+
+// The icon rule's own generator, so a fixture can prove R21 both ways without
+// thirteen committed bitmaps. Loaded once at module scope; it writes nothing on
+// import.
+const ICON_CHECK_URL = new URL('file://' + join(__dirname, '..', '..', '..', 'scripts', 'android-icon-check.mjs').replace(/\\/g, '/')).href;
+let tinyPng: (size?: number) => Buffer;
 
 // Built by concatenation so the `${{ ... }}` sequence survives TypeScript's
 // template-literal parser unchanged.
@@ -43,6 +58,11 @@ describe('check-rules.mjs', () => {
 
   beforeAll(() => {
     originalCwd = process.cwd();
+  });
+
+  beforeAll(async () => {
+    const mod = await import(ICON_CHECK_URL);
+    tinyPng = mod.tinyPng;
   });
 
   beforeEach(() => {
@@ -150,6 +170,73 @@ describe('check-rules.mjs', () => {
     const result = runScript(workDir);
     expect(result.status).toBe(1);
     expect(result.stdout + result.stderr).toMatch(/R6/);
+  });
+
+  describe('R21 - the Android launcher icon set is complete', () => {
+    function writeIconSet(override: { density?: string; size?: number } = {}): void {
+      const res = join(workDir, 'android', 'app', 'src', 'main', 'res');
+      const densities: Record<string, number> = {
+        mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192,
+      };
+      for (const [density, px] of Object.entries(densities)) {
+        mkdirSync(join(res, `mipmap-${density}`), { recursive: true });
+        const size = override.density === density ? (override.size ?? px) : px;
+        for (const name of ['ic_launcher.png', 'ic_launcher_round.png']) {
+          writeFileSync(join(res, `mipmap-${density}`, name), tinyPng(size));
+        }
+      }
+      mkdirSync(join(res, 'drawable'), { recursive: true });
+      writeFileSync(join(res, 'drawable', 'ic_launcher_logo.png'), tinyPng(432));
+      writeFileSync(
+        join(res, 'drawable', 'ic_launcher_background.xml'),
+        '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android">\n    <solid android:color="#E5D5B7" />\n</shape>',
+      );
+      const adaptive = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@drawable/ic_launcher_background" />\n    <foreground android:drawable="@drawable/ic_launcher_logo" />\n</adaptive-icon>\n';
+      writeAdaptiveXml(res);
+      mkdirSync(join(workDir, 'android', 'app', 'src', 'main', 'ic_launcher'), { recursive: true });
+      writeFileSync(
+        join(workDir, 'android', 'app', 'src', 'main', 'ic_launcher', 'play-store-icon-512.png'),
+        tinyPng(512),
+      );
+    }
+
+    it('passes a complete icon set', () => {
+      process.chdir(workDir);
+      writeIconSet();
+      const result = runScript(workDir);
+      // Other rules a bare fixture cannot satisfy may still fire; R21 must not.
+      expect(result.stdout + result.stderr).not.toMatch(/R21/);
+    });
+
+    it('fails on a bitmap at the wrong size for its density', () => {
+      process.chdir(workDir);
+      writeIconSet({ density: 'mdpi', size: 72 });
+      const result = runScript(workDir);
+      expect(result.status).toBe(1);
+      expect(result.stdout + result.stderr).toMatch(/R21/);
+      expect(result.stdout + result.stderr).toMatch(/72x72, expected 48x48/);
+    });
+
+    it('fails when the adaptive background is not the parchment', () => {
+      process.chdir(workDir);
+      writeIconSet();
+      writeFileSync(
+        join(workDir, 'android', 'app', 'src', 'main', 'res', 'drawable', 'ic_launcher_background.xml'),
+        '<?xml version="1.0" encoding="utf-8"?>\n<shape xmlns:android="http://schemas.android.com/apk/res/android">\n    <solid android:color="#111827" />\n</shape>',
+      );
+      const result = runScript(workDir);
+      expect(result.status).toBe(1);
+      expect(result.stdout + result.stderr).toMatch(/R21/);
+    });
+    it('fails when the adaptive XML points at a missing drawable', () => {
+      process.chdir(workDir);
+      writeIconSet();
+      writeAdaptiveXml(join(workDir, 'android', 'app', 'src', 'main', 'res'), 'ic_launcher_missing');
+      const result = runScript(workDir);
+      expect(result.status).toBe(1);
+      expect(result.stdout + result.stderr).toMatch(/R21/);
+      expect(result.stdout + result.stderr).toMatch(/ic_launcher_missing/);
+    });
   });
 
   describe('R20 - Sentry token stays off pull_request runs', () => {

@@ -7,7 +7,8 @@ All notable changes to the Roam Android app.
 ## [1.7.2] - 2026-12-31
 
 ### Changed
-- Nothing in the app itself changed in this release. The only Android change since 1.7.1 is the build tooling: the Gradle wrapper moved from 9.8.2 to 9.9.3 (#193), which affects how the app is built and not what it does. This version exists so the next Play upload carries a new `versionCode` (39).
+- The launcher icon is Roam's original compass again: the parchment, brass and teal compass rose with N/E/S/W, replacing the mechanical lynx. Legacy launcher bitmaps are regenerated at every density from the 512px master, the adaptive foreground is the same art inside the 66dp safe zone on a `#E5D5B7` parchment ground, and the Play 512px icon now exists at the path the store guide names.
+- Nothing else in the app itself changed in this release. The other Android change since 1.7.1 is the build tooling: the Gradle wrapper moved from 9.8.2 to 9.9.3 (#193), which affects how the app is built and not what it does. This version exists so the next Play upload carries a new `versionCode` (39).
 
 ## [1.7.1] - 2026-12-23
 

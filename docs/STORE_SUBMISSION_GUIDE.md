@@ -418,7 +418,7 @@ are uploaded, and `--no-upload` makes a local build that uploads nothing.
 
 **App Icon:**
 - 512×512px PNG (high-res icon for store)
-- Create at: `android/app/src/main/ic_launcher/`
+- Path: `android/app/src/main/ic_launcher/play-store-icon-512.png`
 - Also need launcher icon in app itself
 
 **Screenshots:**
