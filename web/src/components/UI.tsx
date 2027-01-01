@@ -1,3 +1,5 @@
+import { googlePictureUrl, proceduralAvatar } from '@/lib/procedural-avatar';
+
 export function Spinner() {
   return (
     <div className="inline-block animate-spin text-phosphor">
@@ -81,35 +83,37 @@ export function Input({
   );
 }
 
-const AVATAR_PALETTES = [
-  ['bg-teal-600',    'text-white'],
-  ['bg-ember',       'text-abyss'],
-  ['bg-gold',        'text-abyss'],
-  ['bg-blue-600',    'text-white'],
-  ['bg-violet-600',  'text-white'],
-  ['bg-verdigris',   'text-bone'],
-  ['bg-oxide-3',     'text-bone'],
-] as const;
-
-export function avatarPalette(name: string): readonly [string, string] {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
-  return AVATAR_PALETTES[hash % AVATAR_PALETTES.length];
-}
-
-export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+export function Avatar({ name, seed, url, size = 'md' }: { name: string; seed?: string | null; url?: string | null; size?: 'sm' | 'md' | 'lg' }) {
   const sizeClass = {
-    sm: 'w-8 h-8 text-xs',
-    md: 'w-10 h-10 text-sm',
-    lg: 'w-16 h-16 text-xl',
+    sm: 'w-8 h-8',
+    md: 'w-10 h-10',
+    lg: 'w-16 h-16',
   }[size];
-  const [bg, fg] = avatarPalette(name || '?');
-  const initial = (name || '?')[0].toUpperCase();
+  const label = name || '?';
+  const picture = googlePictureUrl(url);
 
+  // A Google picture is an <img> straight from Google's CDN; nothing is proxied or stored here.
+  if (picture) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={picture}
+        alt={label}
+        className={`${sizeClass} rounded-full object-cover border border-line shrink-0`}
+      />
+    );
+  }
+
+  // Otherwise the id-seeded mark. `seed` falls back to the name so a surface that has no id still
+  // draws something stable; the mark is decoration, so its SVG carries aria-hidden and the name is
+  // announced by the surrounding text, not by the image.
   return (
-    <div className={`${sizeClass} ${bg} ${fg} rounded-full flex items-center justify-center font-bold shrink-0`}>
-      {initial}
-    </div>
+    <span
+      className={`${sizeClass} rounded-full overflow-hidden inline-flex shrink-0`}
+      role="img"
+      aria-label={label}
+      dangerouslySetInnerHTML={{ __html: proceduralAvatar(seed || label) }}
+    />
   );
 }
 

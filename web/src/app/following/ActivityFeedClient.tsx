@@ -157,7 +157,7 @@ export function ActivityFeedClient({ initialActivities, followingCount }: Props)
           return (
             <li key={item.id} className="py-4 flex items-start gap-3">
               <Link href={`/u/${item.username}`} className="shrink-0">
-                <Avatar name={item.display_name || item.username} size="sm" />
+                <Avatar name={item.display_name || item.username} seed={item.user_id} url={item.avatar_url} size="sm" />
               </Link>
               <div className="flex-1 min-w-0">
                 <p className="text-sm text-muted leading-relaxed">

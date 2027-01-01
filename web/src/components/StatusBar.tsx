@@ -5,7 +5,8 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
-import { avatarPalette } from '@/components/UI';
+import { Avatar } from '@/components/UI';
+import { readGooglePicture } from '@/lib/google-avatar';
 import { NotificationBell } from '@/components/NotificationBell';
 import { toUnixPath } from '@/lib/os-nav';
 import { useWorkstation } from '@/components/WorkstationContext';
@@ -74,7 +75,8 @@ export function StatusBar() {
 
   const avatarName =
     (session?.user?.user_metadata?.display_name as string | undefined) || session?.user?.email || '?';
-  const [avatarBg, avatarFg] = avatarPalette(avatarName);
+  const avatarSeed = session?.user?.id ?? avatarName;
+  const avatarUrl = readGooglePicture(session?.user);
 
   return (
     <header className="screen-bar" role="banner">
@@ -114,9 +116,9 @@ export function StatusBar() {
               onClick={() => setMenuOpen((v) => !v)}
               aria-label="Open account menu"
               aria-expanded={menuOpen}
-              className={`flex items-center justify-center w-7 h-7 rounded-full ${avatarBg} ${avatarFg} text-xs font-bold`}
+              className="flex items-center rounded-full hover:opacity-90 transition-opacity"
             >
-              {avatarName[0].toUpperCase()}
+              <Avatar name={avatarName} seed={avatarSeed} url={avatarUrl} size="sm" />
             </button>
             {menuOpen && (
               <div className="absolute right-0 mt-2 w-44 panel p-1 z-50 normal-case tracking-normal">

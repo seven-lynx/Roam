@@ -2,6 +2,19 @@
 
 All notable changes to the Roam web platform.
 
+## [2027-01-01] — An avatar that is never hosted
+
+### Added
+- A profile now has a picture. If the account signed in with Google, the picture Google already issued is written once to that user's own `profiles.avatar_url` when they next load a page that has their profile - no upload, no bucket, no proxying. The URL is accepted only as `https` on a Google image host (`googleusercontent.com` or `ggpht.com`, matched on the whole label so a look-alike fails), and only while the column is still empty, so a value a user set themselves is never overwritten.
+- Everyone else gets a deterministic mark instead of a letter: `proceduralAvatar(userId)` hashes the id into a small inline SVG, a gradient plus one of three geometric marks. It is a pure function, so the same person is the same mark on every surface, and it costs no request, no dependency and no storage.
+
+### Changed
+- The gradient initial is gone from every place an avatar renders: the signed-in header, the desktop status bar, the profile header, the public profile, the people list, the following feed, the follower and following lists, the leaderboard and the share-recipient search. `avatarPalette()`, which only ever coloured that initial, is removed with it.
+- The share-recipient search used to render nothing at all for a person without an `avatar_url`, because it drew a bare `<img>`; it now draws the same `Avatar` as everywhere else.
+
+### Removed
+- Uploaded avatars. Supabase's storage and bandwidth limits make hosted images unworkable for this app, so there is no `avatars` bucket, no upload control and no image written to Storage.
+
 ## [2026-11-08] — Rankings tile fits five rows
 
 ### Fixed

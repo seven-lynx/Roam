@@ -3,11 +3,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { Avatar } from '@/components/UI';
 
 interface FollowUser {
   id: string;
   username: string;
   display_name: string;
+  avatar_url?: string | null;
 }
 
 interface FollowListProps {
@@ -56,7 +58,7 @@ export function FollowList({ userId, mode }: FollowListProps) {
     // Step 2: Fetch profiles for those user IDs
     const { data: profileRows, error: profileError } = await supabase
       .from('profiles')
-      .select('id, username, display_name')
+      .select('id, username, display_name, avatar_url')
       .in('id', userIds);
 
     if (profileError) {
@@ -105,11 +107,6 @@ export function FollowList({ userId, mode }: FollowListProps) {
     );
   }
 
-  const initials = (name: string | null, fallback: string) => {
-    const source = name || fallback;
-    return source[0]?.toUpperCase() ?? '?';
-  };
-
   return (
     <ul className="flex flex-col divide-y divide-line divide-line">
       {users.map((user) => (
@@ -118,9 +115,7 @@ export function FollowList({ userId, mode }: FollowListProps) {
             href={`/u/${user.username}`}
             className="flex items-center gap-3 px-1 py-3 hover:bg-panel-2 rounded-lg transition-colors"
           >
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-accent to-accent text-ink text-sm font-bold shrink-0">
-              {initials(user.display_name, user.username)}
-            </div>
+            <Avatar name={user.display_name || user.username} seed={user.id} url={user.avatar_url} size="md" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-ink truncate">
                 {user.display_name || user.username}

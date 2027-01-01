@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/lib/hooks';
-import { Toast } from '@/components/UI';
+import { Avatar, Toast } from '@/components/UI';
 import { UsernamePrompt } from '@/components/UsernamePrompt';
 import { CollectionsManager } from './CollectionsManager';
 import type { CollectionRow } from './CollectionsManager';
@@ -185,7 +185,6 @@ export function ProfileClient({ userId, email, profile, allCategories, allSubcat
     showToast('Profile link copied to clipboard', 'success');
   }
 
-  const initial = email[0]?.toUpperCase() ?? '?';
   const displayName = profile?.username ?? email;
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
@@ -219,10 +218,8 @@ export function ProfileClient({ userId, email, profile, allCategories, allSubcat
 
         {/* ── Profile Header Card ──────────────────────── */}
         <div className="rounded-2xl border border-line p-6 flex flex-col sm:flex-row items-start gap-5">
-          {/* Avatar */}
-          <div className="flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-accent to-accent text-ink text-2xl font-bold shrink-0">
-            {initial}
-          </div>
+          {/* Avatar: the Google picture when there is one, otherwise the id-seeded mark */}
+          <Avatar name={displayName} seed={userId} url={profile?.avatar_url} size="lg" />
 
           {/* Info */}
           <div className="flex-1 min-w-0">

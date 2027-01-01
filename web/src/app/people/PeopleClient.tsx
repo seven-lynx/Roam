@@ -20,7 +20,7 @@ function PersonRow({ person }: { person: PersonResult }) {
   return (
     <li className="py-4 flex items-center gap-3">
       <Link href={`/u/${person.username}`} className="shrink-0">
-        <Avatar name={person.display_name || person.username} size="md" />
+        <Avatar name={person.display_name || person.username} seed={person.user_id} url={person.avatar_url} size="md" />
       </Link>
       <Link href={`/u/${person.username}`} className="flex-1 min-w-0 group">
         <p className="text-sm font-medium text-ink truncate group-hover:underline">
