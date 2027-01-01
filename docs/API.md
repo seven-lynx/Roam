@@ -1601,7 +1601,7 @@ Called via `supabase.rpc()`, not HTTP. These are PostgreSQL functions that run s
 
 ### `roam()` — Weighted-random URL discovery
 
-Primary RPC function for URL discovery. Selects a weighted-random URL from the user's categories, excludes seen URLs, handles language filtering and paywall filtering. **Current version: v38.** (See `docs/ALGORITHM.md` for the scoring model; `supabase/CHANGELOG.md` for the version history.)
+Primary RPC function for URL discovery. Selects a weighted-random URL from the user's categories, excludes seen URLs, handles language filtering and paywall filtering. **Current version: v43.** (See `docs/ALGORITHM.md` for the scoring model; `supabase/CHANGELOG.md` for the version history.)
 
 **Call Signature:**
 ```sql
@@ -1636,6 +1636,7 @@ id, url, title, description, og_image_url, category_id, subcategory_id, wilson_s
 - **Exploration bonus:** Low-serve-count URLs get an extra boost to surface underexplored content
 - **Serendipity mode:** 5% chance to pick from a subcategory the user has never visited
 - **Subcategory rotation:** 25% chance of adjacent subcategory (same pillar, different subcategory)
+- **Cross-pillar allowance (v43, #159):** at most 5% of serves per user-day may come from a one-hop adjacent tag outside the user's pillars. Allowed only when `floor(0.05 * (today_total + 1)) > today_cross` for the UTC day, counted from `seen_urls.seen_at`; needs at least one chosen pillar and 10 explicit tag signals; never overrides an explicit `p_category_id`, `p_subcategory_id` or `p_collection_id`. `roam_prefetch()` inherits it through the `roam.prefetch` GUC.
 - **Recency decay:** Very gentle (-0.0003) — evergreen content stays competitive
 - **Language filtering:** Filters `urls` where language matches `user_settings.preferred_languages`; defaults to `['en']`
 - **Paywall filtering:** If `user_settings.skip_paywalled = true`, excludes domains from `paywalled_domains` table
