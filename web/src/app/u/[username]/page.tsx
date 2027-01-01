@@ -108,7 +108,7 @@ export default async function PublicProfilePage({ params }: Props) {
       <div className="max-w-2xl mx-auto px-6 py-12 flex flex-col gap-10">
 
         <PublicProfileHeader
-          profile={{ id: profile.id, username: profile.username, display_name: profile.display_name ?? null }}
+          profile={{ id: profile.id, username: profile.username, display_name: profile.display_name ?? null, avatar_url: profile.avatar_url ?? null }}
           viewer={viewer}
           initialStatus={followStatus}
           followerCount={followerCount}

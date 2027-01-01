@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
+import { syncGoogleAvatar } from '@/lib/google-avatar';
 
 // Stable singleton — avoids re-creating the client on every render
 const supabaseClient = createClient();
@@ -73,6 +74,30 @@ export function AuthProvider({ initialSession, children }: AuthProviderProps) {
       setError(null);
     }
   }, [session, loadProfile]);
+
+  /**
+   * A Google account carries a picture already (#165 10.16). Write it once to this user's own profile
+   * row - no upload, no bucket - and only while `avatar_url` is still empty, so a user who has their
+   * own avatar is never overwritten. A failure here is silent by design: the generated mark still
+   * renders, and a profile that cannot be written is not an error the visitor can act on.
+   */
+  useEffect(() => {
+    if (!profile || !session?.user) return;
+    if (profile.avatar_url) return;
+    let cancelled = false;
+    void (async () => {
+      const result = await syncGoogleAvatar(
+        supabase as unknown as Parameters<typeof syncGoogleAvatar>[0],
+        session.user,
+        profile.avatar_url,
+      );
+      if (cancelled || result.outcome !== 'stored') return;
+      setProfile((prev) => (prev ? { ...prev, avatar_url: result.url ?? undefined } : prev));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [profile, session, supabase]);
 
   const refresh = useCallback(async () => {
     if (session?.user.id) await loadProfile(session.user.id);

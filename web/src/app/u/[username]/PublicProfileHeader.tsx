@@ -12,6 +12,7 @@ interface Props {
     id: string;
     username: string;
     display_name: string | null;
+    avatar_url?: string | null;
   };
   viewer: { id: string } | null;
   initialStatus: 'none' | 'following';
@@ -35,7 +36,7 @@ export function PublicProfileHeader({
     <>
       {/* Avatar row */}
       <div className="flex items-center gap-5">
-        <Avatar name={profile.display_name || profile.username} size="lg" />
+        <Avatar name={profile.display_name || profile.username} seed={profile.id} url={profile.avatar_url} size="lg" />
         <div className="flex-1">
           <h1 className="text-2xl font-bold text-ink">
             {profile.display_name || profile.username}

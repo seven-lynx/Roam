@@ -1,6 +1,6 @@
 /**
  * Tests for shared UI components (UI.tsx).
- * Verifies: Button, Input, Card, Spinner, LoadingPage, Avatar, avatarPalette, Toast
+ * Verifies: Button, Input, Card, Spinner, LoadingPage, Avatar, Toast
  */
 
 import React from 'react';
@@ -14,7 +14,6 @@ import {
   Spinner,
   LoadingPage,
   Avatar,
-  avatarPalette,
   Toast,
 } from '@/components/UI';
 
@@ -191,75 +190,65 @@ describe('Input', () => {
   });
 });
 
-// ─── avatarPalette ─────────────────────────────────────────────────────────────
-
-describe('avatarPalette', () => {
-  it('returns a 2-element readonly tuple for any input', () => {
-    const result = avatarPalette('Alice');
-    expect(Array.isArray(result)).toBe(true);
-    expect(result).toHaveLength(2);
-    expect(typeof result[0]).toBe('string');
-    expect(typeof result[1]).toBe('string');
-  });
-
-  it('returns consistent colors for the same name', () => {
-    const a = avatarPalette('Bob');
-    const b = avatarPalette('Bob');
-    expect(a[0]).toBe(b[0]);
-    expect(a[1]).toBe(b[1]);
-  });
-
-  it('returns potentially different colors for different names', () => {
-    // It's possible for a hash collision here (1/13 chance), but highly unlikely
-    // for two specific different strings. We check they're valid palette entries.
-    const a = avatarPalette('Alice');
-    const b = avatarPalette('ZaphodBeeblebrox');
-    expect(a[0]).toMatch(/^bg-/);
-    expect(b[0]).toMatch(/^bg-/);
-  });
-
-  it('handles empty string gracefully', () => {
-    const result = avatarPalette('');
-    expect(result).toHaveLength(2);
-    expect(result[0]).toMatch(/^bg-/);
-  });
-
-  it('handles single character name', () => {
-    const result = avatarPalette('A');
-    expect(result).toHaveLength(2);
-    expect(result[0]).toMatch(/^bg-/);
-  });
-});
+// ── avatarPalette was removed with the gradient initial (#165 10.16); see procedural-avatar.test.tsx ──
 
 // ─── Avatar ────────────────────────────────────────────────────────────────────
 
 describe('Avatar', () => {
-  it('displays the first letter of the name uppercase', () => {
-    render(<Avatar name="Charlie" />);
-    expect(screen.getByText('C')).toBeInTheDocument();
+  it('draws the id-seeded mark instead of a letter', () => {
+    const { container } = render(<Avatar name="Charlie" seed="user-1" />);
+    const avatar = container.firstChild as HTMLElement;
+    // The gradient initial is gone: the surface is the generated SVG, not a letter.
+    expect(avatar.querySelector('svg')).not.toBeNull();
+    expect(avatar.textContent).toBe('');
   });
 
-  it('displays ? when name is empty', () => {
-    render(<Avatar name="" />);
-    expect(screen.getByText('?')).toBeInTheDocument();
+  it('has no gradient-initial fallback for an empty name', () => {
+    const { container } = render(<Avatar name="" />);
+    const avatar = container.firstChild as HTMLElement;
+    expect(avatar.querySelector('svg')).not.toBeNull();
+    expect(avatar.className).not.toMatch(/bg-gradient-to-br/);
+  });
+
+  it('is stable for the same seed', () => {
+    const a = render(<Avatar name="Dana" seed="user-7" />).container.firstChild as HTMLElement;
+    const b = render(<Avatar name="Dana" seed="user-7" />).container.firstChild as HTMLElement;
+    expect(a.innerHTML).toBe(b.innerHTML);
+  });
+
+  it('renders a Google picture as an img, and nothing else', () => {
+    const { container } = render(
+      <Avatar name="Dana" seed="user-7" url="https://lh3.googleusercontent.com/a/photo=1" />,
+    );
+    const avatar = container.firstChild as HTMLElement;
+    expect(avatar.tagName).toBe('IMG');
+    expect(avatar.getAttribute('src')).toBe('https://lh3.googleusercontent.com/a/photo=1');
+    expect(avatar.getAttribute('alt')).toBe('Dana');
+  });
+
+  it('refuses a non-Google url and falls back to the mark', () => {
+    const { container } = render(<Avatar name="Dana" seed="user-7" url="https://evil.example.com/a.png" />);
+    const avatar = container.firstChild as HTMLElement;
+    expect(avatar.tagName).not.toBe('IMG');
+    expect(avatar.querySelector('svg')).not.toBeNull();
   });
 
   it('renders with default size md', () => {
     const { container } = render(<Avatar name="Dana" />);
     const avatar = container.firstChild as HTMLElement;
-    expect(avatar).toHaveClass('w-10', 'h-10', 'text-sm');
+    expect(avatar).toHaveClass('w-10', 'h-10');
   });
 
   it('renders small size', () => {
     const { container } = render(<Avatar name="Eve" size="sm" />);
     const avatar = container.firstChild as HTMLElement;
-    expect(avatar).toHaveClass('w-8', 'h-8', 'text-xs');
+    expect(avatar).toHaveClass('w-8', 'h-8');
   });
 
   it('renders large size', () => {
     const { container } = render(<Avatar name="Frank" size="lg" />);
     const avatar = container.firstChild as HTMLElement;
-    expect(avatar).toHaveClass('w-16', 'h-16', 'text-xl');
+    expect(avatar).toHaveClass('w-16', 'h-16');
   });
 
   it('has rounded-full class for circle shape', () => {

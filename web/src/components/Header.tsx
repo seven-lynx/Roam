@@ -5,7 +5,8 @@ import Image from 'next/image';
 import { useRouter, usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
-import { avatarPalette } from '@/components/UI';
+import { Avatar } from '@/components/UI';
+import { readGooglePicture } from '@/lib/google-avatar';
 import { NotificationBell } from '@/components/NotificationBell';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useState, useEffect, useRef } from 'react';
@@ -77,7 +78,9 @@ export function Header() {
   const avatarName = (session?.user?.user_metadata?.display_name as string | undefined)
     || session?.user?.email
     || '?';
-  const [avatarBg, avatarFg] = avatarPalette(avatarName);
+  // The menu button is the `Avatar` itself, so a Google picture and a generated mark both land here.
+  const avatarSeed = session?.user?.id ?? avatarName;
+  const avatarUrl = readGooglePicture(session?.user);
 
   const headerClasses = `sticky top-0 z-50 border-b border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-sm transition-shadow duration-200 ${scrolled ? 'shadow-sm' : ''}`;
 
@@ -239,9 +242,9 @@ export function Header() {
                   onClick={() => setProfileMenu(v => !v)}
                   aria-label="Open account menu"
                   aria-expanded={profileMenu}
-                  className={`flex items-center justify-center w-9 h-9 rounded-full ${avatarBg} ${avatarFg} hover:opacity-90 transition-opacity font-bold text-sm`}
+                  className="flex items-center rounded-full hover:opacity-90 transition-opacity"
                 >
-                  {avatarName[0].toUpperCase()}
+                  <Avatar name={avatarName} seed={avatarSeed} url={avatarUrl} size="sm" />
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5 ml-0.5 text-zinc-400" aria-hidden="true">
                     <path fillRule="evenodd" d="M5.22 8.22a.75.75 0 011.06 0L10 11.94l3.72-3.72a.75.75 0 111.06 1.06l-4.25 4.25a.75.75 0 01-1.06 0L5.22 9.28a.75.75 0 010-1.06z" clipRule="evenodd" />
                   </svg>

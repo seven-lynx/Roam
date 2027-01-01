@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { Avatar } from '@/components/UI';
 import Link from 'next/link';
 import {
   fetchLeaderboard,
@@ -100,9 +101,7 @@ export function RankingsClient() {
                     {entry.rank <= 3 ? ['🥇', '🥈', '🥉'][entry.rank - 1] : `#${entry.rank}`}
                   </div>
 
-                  <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-info to-phosphor text-ink font-bold text-sm shrink-0">
-                    {(entry.display_name || entry.username)[0]?.toUpperCase() ?? '?'}
-                  </div>
+                  <Avatar name={entry.display_name || entry.username} seed={entry.user_id} url={entry.avatar_url} size="md" />
 
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-ink truncate">

@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import Image from 'next/image';
 import { createClient } from '@/lib/supabase/client';
+import { Avatar } from '@/components/UI';
 
 interface Recipient {
   user_id: string;
@@ -128,15 +128,7 @@ export function ShareRecipientSearch({ onSelectRecipient, selectedRecipient }: P
       {selectedRecipient && (
         <div className="mb-3 p-3 rounded-md bg-panel-2 bg-panel-2/20 border border-phosphor border-phosphor flex items-center justify-between">
           <div className="flex items-center gap-2">
-            {selectedRecipient.avatar_url && (
-              <Image
-                src={selectedRecipient.avatar_url}
-                alt={selectedRecipient.username}
-                width={24}
-                height={24}
-                className="rounded-full"
-              />
-            )}
+            <Avatar name={selectedRecipient.display_name || selectedRecipient.username} seed={selectedRecipient.user_id} url={selectedRecipient.avatar_url} size="sm" />
             <div>
               <p className="text-sm font-medium text-ink">
                 {selectedRecipient.display_name || selectedRecipient.username}
@@ -205,15 +197,7 @@ export function ShareRecipientSearch({ onSelectRecipient, selectedRecipient }: P
                     border-b border-line last:border-b-0
                     transition-colors flex items-center gap-3"
                 >
-                  {recipient.avatar_url && (
-                    <Image
-                      src={recipient.avatar_url}
-                      alt={recipient.username}
-                      width={32}
-                      height={32}
-                      className="rounded-full flex-shrink-0"
-                    />
-                  )}
+                  <Avatar name={recipient.display_name || recipient.username} seed={recipient.user_id} url={recipient.avatar_url} size="sm" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-ink truncate">
                       {recipient.display_name || recipient.username}
