@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { googlePictureUrl, proceduralAvatar } from '@/lib/procedural-avatar';
 
 export function Spinner() {
@@ -91,14 +92,24 @@ export function Avatar({ name, seed, url, size = 'md' }: { name: string; seed?: 
   }[size];
   const label = name || '?';
   const picture = googlePictureUrl(url);
+  // A URL Google issued can still die: a 404, a rotated or revoked picture, or a request its CDN
+  // blocks. Once it has failed, this mount draws the mark instead of a broken image, and does not
+  // retry the same URL on a later render.
+  const [pictureFailed, setPictureFailed] = useState(false);
 
   // A Google picture is an <img> straight from Google's CDN; nothing is proxied or stored here.
-  if (picture) {
+  if (picture && !pictureFailed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={picture}
         alt={label}
+        // no-referrer: the CDN can reject a request carrying a foreign referrer, and this also stops
+        // the page URL being sent to Google. lazy/async: an avatar is never worth blocking a render for.
+        referrerPolicy="no-referrer"
+        loading="lazy"
+        decoding="async"
+        onError={() => setPictureFailed(true)}
         className={`${sizeClass} rounded-full object-cover border border-line shrink-0`}
       />
     );

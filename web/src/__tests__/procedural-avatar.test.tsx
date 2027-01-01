@@ -9,6 +9,10 @@
 import { proceduralAvatar, googlePictureUrl } from '@/lib/procedural-avatar';
 import { readGooglePicture, signedInWithGoogle, syncGoogleAvatar } from '@/lib/google-avatar';
 import type { AvatarWriter } from '@/lib/google-avatar';
+import React from 'react';
+import { render, fireEvent } from '@testing-library/react';
+import '@testing-library/jest-dom';
+import { Avatar } from '@/components/UI';
 
 describe('proceduralAvatar', () => {
   it('is deterministic: the same id is the same SVG', () => {
@@ -179,5 +183,43 @@ describe('syncGoogleAvatar', () => {
     const result = await syncGoogleAvatar(client, googleUser, null);
     expect(result.outcome).toBe('failed');
     expect(result.error).toBe('permission denied');
+  });
+});
+
+describe('Avatar image hardening', () => {
+  const googleUrl = 'https://lh3.googleusercontent.com/a/photo=1';
+
+  it('carries no-referrer, lazy loading and async decoding', () => {
+    const { container } = render(<Avatar name="Dana" seed="user-7" url={googleUrl} />);
+    const img = container.querySelector('img') as HTMLImageElement;
+    expect(img).not.toBeNull();
+    expect(img.getAttribute('referrerpolicy')).toBe('no-referrer');
+    expect(img.getAttribute('loading')).toBe('lazy');
+    expect(img.getAttribute('decoding')).toBe('async');
+  });
+
+  it('falls back to the procedural mark when the picture fails to load', () => {
+    const { container } = render(<Avatar name="Dana" seed="user-7" url={googleUrl} />);
+    const img = container.querySelector('img') as HTMLImageElement;
+    expect(img).not.toBeNull();
+
+    fireEvent.error(img);
+
+    // The dead URL is gone, and the same seed drew the mark it would have drawn without a picture.
+    expect(container.querySelector('img')).toBeNull();
+    const mark = container.firstChild as HTMLElement;
+    expect(mark.querySelector('svg')).not.toBeNull();
+    // Same mark the same seed would have drawn without a picture: compare the elements, not the
+    // markup string, because jsdom normalises attribute order and quoting.
+    const expected = document.createElement('span');
+    expected.innerHTML = proceduralAvatar('user-7');
+    expect(mark.innerHTML.replace(/\s+/g, ' ')).toBe(expected.innerHTML.replace(/\s+/g, ' '));
+  });
+
+  it('does not resurrect the picture on a later render with the same url', () => {
+    const { container, rerender } = render(<Avatar name="Dana" seed="user-7" url={googleUrl} />);
+    fireEvent.error(container.querySelector('img') as HTMLImageElement);
+    rerender(<Avatar name="Dana" seed="user-7" url={googleUrl} />);
+    expect(container.querySelector('img')).toBeNull();
   });
 });

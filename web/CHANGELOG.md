@@ -12,6 +12,9 @@ All notable changes to the Roam web platform.
 - The gradient initial is gone from every place an avatar renders: the signed-in header, the desktop status bar, the profile header, the public profile, the people list, the following feed, the follower and following lists, the leaderboard and the share-recipient search. `avatarPalette()`, which only ever coloured that initial, is removed with it.
 - The share-recipient search used to render nothing at all for a person without an `avatar_url`, because it drew a bare `<img>`; it now draws the same `Avatar` as everywhere else.
 
+### Fixed
+- A Google picture that can no longer load no longer shows a broken image. The `<img>` falls back to the generated mark for that user the moment it errors, so a 404, a rotated or revoked picture, or a request the CDN blocks degrades to the avatar that user would have had anyway. The image also asks for `no-referrer` (Google's CDN can refuse a request carrying a foreign referrer, and this stops the page URL reaching Google) and loads lazily and asynchronously, because an avatar is never worth blocking a render for.
+
 ### Removed
 - Uploaded avatars. Supabase's storage and bandwidth limits make hosted images unworkable for this app, so there is no `avatars` bucket, no upload control and no image written to Storage.
 
