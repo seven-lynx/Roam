@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
-import { CollectionItemsHeader, CollectionItemsList, CollectionItemsEmpty } from './CollectionItemsClient';
+import { CollectionItemsHeader, CollectionItemsList, CollectionItemsEmpty, CollectionEdit } from './CollectionItemsClient';
 import { CollectionAddUrl } from './CollectionAddUrl';
 import type { CollectionData, CollectionItem } from './types';
 
@@ -72,11 +72,19 @@ export default async function CollectionPage({ params }: Props) {
 
         {isOwner && <CollectionAddUrl collectionId={typedCollection.id} />}
 
-        {items && items.length > 0 ? (
+        {isOwner && (
+          <CollectionEdit
+            collectionId={typedCollection.id}
+            collectionName={typedCollection.name}
+            items={typedItems}
+          />
+        )}
+
+        {!isOwner && (items && items.length > 0 ? (
           <CollectionItemsList items={typedItems} />
         ) : (
           <CollectionItemsEmpty />
-        )}
+        ))}
 
       </div>
     </div>

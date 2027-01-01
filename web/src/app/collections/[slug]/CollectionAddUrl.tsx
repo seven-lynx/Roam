@@ -4,21 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { normalizeUrl } from '@/lib/url-utils';
-
-type FnHttpError = { context?: Response };
-
-async function invokeErrorMessage(err: unknown): Promise<string> {
-  const ctx = (err as FnHttpError).context;
-  if (ctx && typeof ctx.json === 'function') {
-    try {
-      const body = (await ctx.json()) as { error?: string; message?: string };
-      return body.error ?? body.message ?? 'Could not add the URL.';
-    } catch {
-      // Non-JSON error body; fall through to the generic message.
-    }
-  }
-  return err instanceof Error ? err.message : 'Could not add the URL.';
-}
+import { invokeErrorMessage } from './errors';
 
 /**
  * Owner-only form on the collection detail page: add a URL that already
@@ -66,7 +52,7 @@ export function CollectionAddUrl({ collectionId }: { collectionId: string }) {
       });
 
       if (invokeError) {
-        setError(await invokeErrorMessage(invokeError));
+        setError(await invokeErrorMessage(invokeError, 'Could not add the URL.'));
         return;
       }
       if (result?.error) {
