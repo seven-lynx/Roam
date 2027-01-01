@@ -18,6 +18,7 @@ import { BadgeDisplay } from '@/components/badges/BadgeDisplay';
 import type { BadgeData } from '@/components/badges/BadgeDisplay';
 import { BadgeUnlockProvider, useBadgeUnlock } from '@/components/badges/BadgeUnlockToast';
 import { FollowList } from './FollowList';
+import { AvatarUpload } from './AvatarUpload';
 
 type Category = { id: string; label: string; emoji: string };
 export type Profile = {
@@ -185,7 +186,6 @@ export function ProfileClient({ userId, email, profile, allCategories, allSubcat
     showToast('Profile link copied to clipboard', 'success');
   }
 
-  const initial = email[0]?.toUpperCase() ?? '?';
   const displayName = profile?.username ?? email;
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
@@ -220,9 +220,12 @@ export function ProfileClient({ userId, email, profile, allCategories, allSubcat
         {/* ── Profile Header Card ──────────────────────── */}
         <div className="rounded-2xl border border-line p-6 flex flex-col sm:flex-row items-start gap-5">
           {/* Avatar */}
-          <div className="flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-accent to-accent text-ink text-2xl font-bold shrink-0">
-            {initial}
-          </div>
+          <AvatarUpload
+            userId={userId}
+            displayName={displayName}
+            initialUrl={profile?.avatar_url ?? null}
+            onUploaded={() => {}}
+          />
 
           {/* Info */}
           <div className="flex-1 min-w-0">

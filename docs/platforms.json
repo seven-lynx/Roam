@@ -1,5 +1,5 @@
 {
-  "progress": {"closed":5,"total":5},
+  "progress": {"closed":6,"total":6},
   "platforms": [
     { "id": "backend", "name": "backend", "state": "live" },
     { "id": "web", "name": "web", "state": "live", "override": "live" },

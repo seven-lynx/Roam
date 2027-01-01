@@ -82,6 +82,12 @@ High-level reference for the core tables. This is a summary — [`supabase/migra
 | `seeding_runs` | Seeder execution audit log |
 | `email_log` | Email notification delivery log |
 
+## Storage buckets
+
+| Bucket | Access | Purpose |
+|---|---|---|
+| `avatars` | public read, owner-only write (`<auth.uid()>/avatar.png`) | Profile avatars; PNG/JPEG/WebP up to 2 MB, referenced by `profiles.avatar_url` (`20270101000000_profile_avatar_storage.sql`) |
+
 ## See also
 
 - [../docs/ALGORITHM.md](../docs/ALGORITHM.md) — how these tables drive scoring.

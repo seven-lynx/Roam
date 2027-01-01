@@ -2,6 +2,12 @@
 
 All notable changes to the Roam web platform.
 
+## [2027-01-01] — Profile avatars can be uploaded
+
+### Added
+- A profile has an avatar you can set. The header used to render a gradient initial for everyone because nothing could write `profiles.avatar_url`: there was no `avatars` bucket and no policy on it. The header now takes a PNG, JPEG or WebP up to 2 MB, stores it at `<user id>/avatar.png`, and writes the public URL back to the profile; the initial stays as the placeholder until the first upload.
+- The new `avatars` bucket is public for reads and owner-only for writes, matched on the first path segment, so a signed-in user cannot replace another person's avatar. The 2 MB cap and the three image types are enforced by the bucket, and checked in the client first so a rejected file reads as a sentence rather than a Storage error. A cache-busting `t` parameter means a replaced avatar is not served from the browser's copy.
+
 ## [2026-11-08] — Rankings tile fits five rows
 
 ### Fixed
