@@ -309,6 +309,79 @@ Non-additive migrations (DROP, ALTER TYPE, …) must document a rollback here.
 - Related: `docs/API.md`, `supabase/SCHEMA.md`, `supabase/CHANGELOG.md`.
 
 
+## Store rollback: Play (Android)
+
+A bad Android build reaches users only through a Play track. Halt the rollout first, then decide
+whether the fix is a new upload or a server-side change - a store rollback is almost never a revert.
+Play never lets a lower `versionCode` back onto a track, so "rolling back" means either halting the
+rollout that is in flight or shipping a build with a higher code.
+
+### Halt a rollout in flight
+
+Do this before anything else once a release is confirmed bad.
+
+1. Play Console -> the app -> **Production** -> **Release** -> the release's **Overview**, then
+   choose **Halt rollout**. Users who already received the build keep it; nobody new does. A halted
+   rollout can be resumed if the report turns out to be wrong.
+2. If the build is not yet in production but is in **Testing** (internal or closed), halt it there
+   instead; nothing has reached production, so no production step is needed.
+3. Record the halt in the incidents table below with the version code, the time and the reason.
+4. Read the crash and error volume in Sentry for the `ROAM-ANDROID` project for the window, so the
+   decision about a follow-up build rests on the same data everyone else is acting on.
+
+### Staged percentage rollback
+
+Play publishes to a percentage of users, and that number is the lever: lower it, do not try to
+un-ship.
+
+1. Play Console -> **Production** -> **Release** -> **Edit release**, lower the staged rollout
+   percentage (for example 100 % to 20 % or 5 %), and roll it out again. The app is unchanged; the
+   reach of the bad build is.
+2. Raising it again is a second edit to the same release. It is safe because no new artifact is
+   uploaded and the `versionCode` does not change.
+3. To stop serving the build at all, halt (above) instead of setting 0 %: a halted rollout is a
+   state Play records, and a 0 % rollout is not.
+4. The replacement build carries the next `versionCode`, never the same one. A new upload is
+   `versionCode + 1` on every try - Play refuses a code that already exists.
+
+### Withdraw a release from users
+
+There is no "delete from users' phones". What "withdraw" means for Roam is:
+
+- **Stop new installs and updates.** Halt the rollout, then either unpublish the release or publish
+  a higher-code build without the bad change. Unpublishing removes the app from Play search and from
+  new installs of the current listing; it does not remove it from a device that already has it.
+- **Fix it server-side where the cause is server-side.** Discovery, ratings, submission and
+  notification all read the database and Edge Functions. A rollback there reaches every installed
+  build at once, with no store step: the migration rollbacks below are the path for that, and they
+  apply to an install that has not been updated yet exactly as they apply to a fresh one.
+- **Tell the user, not the store.** The in-app changelog and the support channel carry the
+  explanation; a store listing edit does not reach a device that already updated.
+
+### Data compatibility with 1.7.0
+
+The claim this release depends on is that a device running 1.7.0, 1.7.1 or 1.7.2 reads the same
+server, and that rolling the server back a step does not strand any of them. As of 1.7.2 (39):
+
+- **No migration has landed since 2026-11-27** (`a34a89de`), which is before 1.7.0 shipped on
+  2026-12-21. Measured with `git --no-pager log --format="%h %ad %s" --date=short 2cc90b09..HEAD --
+  supabase/migrations/`, which returned nothing. 1.7.0, 1.7.1 and 1.7.2 therefore run against one
+  schema.
+- **The Android client's RPC surface did not change after 1.7.0.** The diff of
+  `android/app/src/main/java` from the 1.7.0 bump (`2cc90b09`) to `main` (`0e772ffb`) changes no
+  `rpc(` call, so there is no PostgREST function signature that only the newer build uses.
+- **1.7.1 and 1.7.2 changed what the app draws and how it is built, not what it asks for.** 1.7.1
+  replaced the launcher icon and fixed two reporting paths; 1.7.2 changed the icon again and moved
+  the Gradle wrapper.
+- **What follows.** Halting a 1.7.2 rollout leaves 1.7.0 and 1.7.1 devices working against the same
+  server, because nothing on the server was added for them to miss. The reverse - a server rollback
+  that strands a newer app - is bounded by the migration list above: roll back no lower than
+  `20261127232021_prune_expired_domain_cooldowns.sql` and every shipped 1.7.x build still has its
+  functions.
+- **Owner to confirm:** that Play Console behaves as described at the halt and percentage steps, and
+  which build is currently the live production base. Both are inside Play Console and cannot be
+  checked from this tree.
+
 ## How to cut an entry
 
 When to write an entry:
