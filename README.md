@@ -371,7 +371,9 @@ Run `pnpm lint` before pushing. Use TypeScript throughout.
 - [`docs/BADGE_SYSTEM_ARCHITECTURE.md`](docs/BADGE_SYSTEM_ARCHITECTURE.md) — badge and gamification design.
 - [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — terminology.
 - [`docs/API.md`](docs/API.md) — Edge Function + RPC contracts.
-- [`docs/ROADMAP.md`](docs/ROADMAP.md) — current work and post-launch plans.
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) - current work and post-launch plans.
+- [`docs/RELEASE_READINESS.md`](docs/RELEASE_READINESS.md) - the 33 checks every release is judged against, each with its state and proof.
+- [`docs/LAUNCH.md`](docs/LAUNCH.md) - the launch plan for the next store version.
 - [`supabase/SCHEMA.md`](supabase/SCHEMA.md) — database schema reference.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — how to file PRs and the contributor licence grant.
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — expected behaviour and reporting.

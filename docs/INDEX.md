@@ -45,6 +45,8 @@ This index is the entry point to the repository documentation. Start with the qu
 | [INFRASTRUCTURE.md](INFRASTRUCTURE.md) | Production services, schedules and monitoring |
 | [HOSTING_COSTS.md](HOSTING_COSTS.md) | Recurring services, cost drivers and storage projection |
 | [DEPENDENCY_LICENSES.md](DEPENDENCY_LICENSES.md) | Generated workspace dependency license inventory and policy |
+| [RELEASE_READINESS.md](RELEASE_READINESS.md) | The 33 release-readiness checks, each with its state and the proof behind it |
+| [LAUNCH.md](LAUNCH.md) | Launch plan for the next store version: audience, channel, assets, success measure, rollback |
 
 ## Component docs
 
