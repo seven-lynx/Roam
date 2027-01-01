@@ -4,6 +4,9 @@ All notable changes to the Roam Android app.
 
 ## [Unreleased]
 
+### Fixed
+- The 1.7.2 Play text now carries the returned compass launcher icon that `0e772ffb` restored ahead of the 1.7.2 build; `release-notes/1.7.2.txt` was cut from the diff before that commit and said only that the app was unchanged.
+
 ## [1.7.2] - 2026-12-31
 
 ### Changed

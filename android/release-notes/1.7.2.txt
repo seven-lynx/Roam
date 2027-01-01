@@ -1,5 +1,5 @@
 What's new in 1.7.2:
 
-This update has no change to how the app works — it ships the latest build tooling and a new version number.
+Roam's original compass is back on your home screen - the same parchment, brass and teal compass rose with N, E, S and W, redrawn at every size so it stays sharp.
 
-• Nothing new to see — same app, same features, rebuilt so the next release is ready.
+Nothing else in the app has changed. Same Roam, same features.
