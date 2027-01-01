@@ -308,6 +308,10 @@ Non-additive migrations (DROP, ALTER TYPE, …) must document a rollback here.
 - Rollback: `DROP FUNCTION IF EXISTS public.user_tag_profile(UUID, INT); DROP FUNCTION IF EXISTS public.user_tag_weight_map(UUID); DROP FUNCTION IF EXISTS public.user_tag_prior(UUID);` Nothing else calls them until `roam()` v41 lands (tag-rollout T11). Once v41 calls the map, restore v40's body first, or every serve fails to resolve the function. No data is lost: `user_tag_weights` is untouched, and dropping `subcategory_tag_affinity` requires dropping the prior first.
 - Related: `docs/API.md`, `supabase/SCHEMA.md`, `supabase/CHANGELOG.md`.
 
+### 20270101000001_roam_v43_cross_pillar_allowance.sql
+- Change: Replaces the `roam()` body with v43, which lets at most 5% of serves per user-day come from a one-hop adjacent tag outside the pillars a user chose (#159, owner ruling 2026-12-23). The cap reads the current UTC day from `seen_urls.seen_at`, which keeps 30 days, so no table or column changed and no counter is stored. Signature, grants and OID are unchanged; `roam_prefetch()` inherits the rule because it calls `roam()` under the `roam.prefetch` GUC.
+- Rollback: Re-apply the previous body with `CREATE OR REPLACE FUNCTION public.roam(...)` — v42 from `20261219000005_roam_v42_tag_adjacency.sql` (tag branch), or v39 from `20261109140000_roam_v39_exhaustion_reason.sql` on `main`. Nothing here writes a table, so a reversal loses no data; the next serve after the replacement is in-pillar again.
+- Related: `docs/ALGORITHM.md` §10, `supabase/CHANGELOG.md`, issue #159.
 
 ## Store rollback: Play (Android)
 

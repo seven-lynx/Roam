@@ -2,6 +2,14 @@
 
 All notable changes to the Roam Supabase backend (PostgreSQL schema, Row-Level Security, and Deno Edge Functions).
 
+## [2027-01-01] — A bounded cross-pillar allowance in `roam()` (#159)
+
+### Changed
+- **`roam()` v43 lets a small share of serves cross the pillars a user chose.** The pool is still gated by `user_categories`, so tag adjacency could only reorder inside the pillars a profile had already picked, and the neuroscience-to-AI hop the tag graph exists for could never happen even though 43.42% of the derived tag edges cross a pillar. A cross-pillar subcategory may now be served only when the UTC day can still afford one: `floor(0.05 * (today_total + 1)) > today_cross`, both counted from `seen_urls.seen_at`, which is the owner's 5%-of-serves-per-user-day ruling of 2026-12-23. The first four serves of a day allow none, the twentieth one, the fortieth two.
+- **The allowance changes the serendipity pick, not the pool.** The 5% and 25% in-pillar branches keep their probabilities and mechanism, an explicit subcategory, pillar or collection request is never overridden, and a user needs at least one chosen pillar and 10 explicit tag signals — the same bar v42 sets — so a cold profile never sees one. The extra subcategory comes from a one-hop `related_to` tag of the user's own tags, never from the open pool, which is what stops one strong tag swallowing a feed.
+- **`roam_prefetch()` inherits the rule**, because it calls `roam()` under the `roam.prefetch` GUC: the eight scoring sites see one rule, and a prefetched cross-pillar URL is drawn under the same cap as a served one. The signature, the grants and the OID are unchanged.
+- Shipped as a migration file only. Nothing was applied to staging or production, and no table or column changed.
+
 ## [2026-11-27] — Expired domain cooldowns are pruned on the serve path (#129)
 
 ### Changed

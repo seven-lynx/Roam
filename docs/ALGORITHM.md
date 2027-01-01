@@ -159,3 +159,21 @@ After each URL is served in **discovery mode** (standard, non-collection), its d
 | `discovery` (default) | 12% chance of serving from an **adjacent** subcategory (highest `pair_weight` neighbour of the user's top interest) |
 | `deep_dive` | Narrows pool to user's **top-3** subcategories by `calibrated_weight` (or falls back to all allowed subcategories if none exceed 1.0) |
 | Collection mode | Filters pool to URLs in the specified collection; domain cooldown not applied |
+### Cross-pillar serendipity (roam() v43, #159)
+
+The candidate pool is always gated by `user_categories`: a serve lands in a pillar the user chose, so tag
+adjacency can only *reorder* inside that gate. v43 adds one bounded exception, because 43.42% of the
+derived tag edges cross a pillar and the hop the tag design exists for - neuroscience to AI - was
+otherwise unreachable.
+
+| Rule | Bound |
+|---|---|
+| Cap | 5% of serves per **user-day**, from one-hop adjacent tags outside `user_categories` |
+| When | `floor(0.05 * (today_total + 1)) > today_cross`, both counted from `seen_urls.seen_at` for the UTC day |
+| Who | At least one chosen pillar, and at least 10 explicit tag signals |
+| Where | The serendipity pick only; an explicit subcategory, pillar or collection request is never overridden |
+| What | A subcategory reachable through a `related_to` tag of the user's own tags, weighted by adjacency weight x affinity, never-visited first |
+
+The cap is a function of the day rather than a stored counter: the first four serves of a day allow
+none, the twentieth allows one, the fortieth two. `roam_prefetch()` calls `roam()` under the
+`roam.prefetch` GUC, so it inherits the same cap and the same pool.
