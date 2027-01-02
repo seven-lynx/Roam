@@ -50,6 +50,7 @@ import { AppWindow } from '@/components/AppWindow';
 import { DeckLauncher } from '@/components/DeckLauncher';
 import { RoamInfo } from '@/components/RoamInfo';
 import { Readme } from '@/components/Readme';
+import { ReadmeAutoOpen } from '@/components/ReadmeAutoOpen';
 import { CoffeeApp } from '@/components/CoffeeApp';
 import { CameraRollProgram } from '@/components/programs/CameraRollProgram';
 import { SnakeProgram } from '@/components/programs/SnakeProgram';
@@ -582,22 +583,14 @@ export function WorkstationShell({
     });
   }, []);
 
-  // Desktop auto-open: show the README tour every time the desktop mounts.
-  // Handheld operators reach it from a home-screen icon and open it by hand,
-  // so skip the auto-open whenever the effective layout is mobile.
+  // The README tour opens once, on the homepage, and never again on this device
+  // (ReadmeAutoOpen + lib/readme-tour). The shell mounts on every route, so this
+  // cannot be an unconditional open here - that re-showed the tour over whatever
+  // page was asked for.
   const { session, walkthroughCompleted } = useAuth();
-  useEffect(() => {
-    // Defer a tick: on the first render `handheld` is still desktop — the
-    // SSR-safe media query and any persisted UI mode only settle after mount.
-    // Only delay while a signed-in operator is still inside the unskippable
-    // first-run walkthrough — open as soon as they finish it.
-    if (session && !walkthroughCompleted) return;
-    const t = setTimeout(() => {
-      if (handheldRef.current) return;
-      openWindow('readme');
-    }, 0);
-    return () => clearTimeout(t);
-  }, [openWindow, session, walkthroughCompleted]);
+
+  // Stable across renders: ReadmeAutoOpen re-runs its decision when this changes.
+  const openReadme = useCallback(() => openWindow('readme'), [openWindow]);
 
   const openDeckLauncher = useCallback(() => {
     setDeckRequestedState(true);
@@ -882,6 +875,13 @@ export function WorkstationShell({
           <AlertDialog />
           {overlays}
           <Walkthrough />
+          <ReadmeAutoOpen
+            pathname={pathname}
+            handheld={handheld}
+            signedIn={!!session}
+            walkthroughCompleted={walkthroughCompleted}
+            onOpen={openReadme}
+          />
         </div>
       </Cyberdeck3D>
     </WorkstationContext.Provider>

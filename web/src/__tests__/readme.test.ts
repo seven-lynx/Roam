@@ -1,10 +1,9 @@
 import { README_STEPS, README_ACCOUNT_NOTE } from '@/components/Readme';
 
 /**
- * README onboarding content. The window component uses hooks (`useWorkstation`),
- * so it's not DOM-rendered here — as with `program-splash.test.tsx`, DOM tests
- * of hook components are blocked by `@testing-library/react@15` (React 18) running
- * alongside React 19. These assert the stable, data-only surface instead.
+ * README onboarding content: the stable, data-only surface. The window's opening
+ * rule is pinned separately in `readme-tour.test.tsx`, which mounts the component
+ * that decides it; this file keeps to what the README says, not when it shows.
  */
 describe('README onboarding content', () => {
   it('covers the four core actions in order', () => {
