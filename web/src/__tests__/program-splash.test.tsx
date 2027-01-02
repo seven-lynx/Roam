@@ -3,12 +3,12 @@ import { BOOT_LINES, SPLASH_MS } from '@/components/programs/ProgramSplash';
 /**
  * ProgramSplash shared boot-screen constants.
  *
- * The DOM behaviour (auto-dismiss, skip on key/click, reduced-motion) is kept in
- * the component; these tests cover the stable, data-only surface the same way
- * `scan.test.ts` covers `STAGE_MS` / `COMPILE_LOG`. DOM-level rendering tests are
- * currently blocked by @testing-library/react@15 pinning React 18 while the app
- * runs React 19 (a second React copy causes "Invalid hook call"); upgrading
- * @testing-library/react to v16 unblocks them.
+ * The DOM behaviour (auto-dismiss, skip on key/click, reduced-motion) is covered
+ * by these constants rather than a render: they are what the component branches
+ * on. Rendering is not blocked here - other suites (`ui-components.test.tsx`,
+ * `launcher.test.tsx`, `window-chrome.test.tsx`) mount React 19 components with
+ * the same @testing-library/react; the earlier "Invalid hook call" note was about
+ * a setup that has since been fixed.
  */
 describe('ProgramSplash constants', () => {
   it('ships a non-empty POST-style boot log', () => {
